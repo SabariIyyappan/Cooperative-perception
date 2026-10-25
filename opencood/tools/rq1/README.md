@@ -5,7 +5,13 @@ throw away objects that only one agent sees, and does the overall AP score hide 
 
 **Answer (OPV2V test, CoAlign weights):** No. CoAlign's pose correction does not suppress objects only
 a neighbour sees; under pose noise it recovers them best. But those objects are the most fragile as
-noise grows, and overall AP understates it.
+noise grows, and overall AP hides it.
+
+> **Correction (2026-10-24).** The first version counted the ego car's own body as a ground-truth object
+> (peers list the ego among their vehicles). 917 of the 2,276 "peer-only" objects were the ego body, detected
+> at about 0.94, which made peer-only recall look higher and steadier. `analyze_rq1.py` now drops the ego body
+> by default (`--include_ego` reproduces the old numbers). The conclusion holds, and the fragility is larger.
+> AP is the library's evaluation and is unchanged.
 
 Dashboard (private until shared): https://claude.ai/artifact/TTp7AdnT8yeVwFS5USHof8
 
@@ -26,6 +32,7 @@ Same trained CoAlign network, three ways, on 2,170 test frames, at pose noise σ
    the object's 3D box (true poses, ignoring points within 0.2 m of the box bottom).
 2. **"Saw it" = 3 or more points.** The visible set V is the cars (used in that frame) that saw it.
 3. **Classes:** `co_visible` (|V| ≥ 2), `ego_only` (V = ego), `peer_only` (|V| = 1, not the ego), none (|V| = 0).
+4. **The ego's own body is not an object** for these counts (it is in the library GT because peers list it).
 
 A geometric ray cast against other vehicle boxes is stored as a cross-check (about 90% agreement).
 Thresholds of 1 and 10 points, ray-cast labels, and excluding connected cars give the same conclusion.
@@ -34,9 +41,15 @@ Thresholds of 1 and 10 points, ray-cast labels, and excluding connected cars giv
 
 | Mode | AP70 | Seen by 2+ cars | Ego only | Peer only |
 |---|---|---|---|---|
-| Fusion, no alignment | 0.915 → 0.755 | 0.963 → 0.831 | 0.906 → 0.891 | 0.770 → 0.422 |
-| CoAlign | 0.913 → 0.841 | 0.961 → 0.906 | 0.907 → 0.896 | 0.761 → 0.583 |
-| No fusion | 0.743 | 0.828 | 0.893 | 0.121 |
+| Fusion, no alignment | 0.915 → 0.755 | 0.961 → 0.824 | 0.906 → 0.891 | **0.655 → 0.097** |
+| CoAlign | 0.913 → 0.841 | 0.960 → 0.903 | 0.907 → 0.896 | **0.639 → 0.366** |
+| No fusion | 0.743 | 0.847 | 0.893 | 0.100 |
+
+Object counts: 25,164 seen by 2+ cars, 3,564 ego only, 1,359 peer only (4.4 %), 576 seen by nobody.
+Box alignment's effect on peer-only recall (CoAlign − no alignment, 95 % scenario-bootstrap CI): −0.015
+[−0.027, −0.005] at σ = 0, then +0.06, +0.18, +0.32, +0.27 at σ = 0.1, 0.2, 0.4, 0.8 (all CIs above 0).
+Under the largest noise without alignment, peer-only recall falls to the no-fusion level (0.10), while AP
+still reads 0.755.
 
 Our CoAlign AP matches the authors' published values at σ = 0, 0.2 and 0.4 (0.913 / 0.901 / 0.889).
 

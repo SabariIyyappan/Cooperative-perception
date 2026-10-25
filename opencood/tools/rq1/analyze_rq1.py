@@ -13,6 +13,11 @@ Classes: none (|V|=0), ego_only (V={ego}), peer_only (|V|=1, not ego),
 Recall: GT matched (greedy rule of the AP evaluation) by a prediction with
 score >= score_thresh at the given IoU.
 
+The ego's own body is dropped from the GT: peers list the ego among their
+vehicles, so the library GT contains it, and it would otherwise be counted
+(mostly as peer_only). --include_ego restores the first-version behaviour.
+AP (ap.csv) is the library's evaluation and still includes it.
+
 Outputs in <results_dir>:
   summary_<label>_tau<tau>.csv   mode, noise, iou, cls, n_gt, recall, ci_lo, ci_hi
   deltas_<label>_tau<tau>.csv    gap (co_visible - single) per mode, and
@@ -60,9 +65,10 @@ def classify(vset, ego):
     return 'ego_only' if vset[0] == ego else 'peer_only'
 
 
-def per_object_table(run, vis_frames, label, tau, score_thresh, ious, exclude_cav):
+def per_object_table(run, vis_frames, label, tau, score_thresh, ious, exclude_cav, include_ego=False):
     """
-    Returns list of rows (scenario, cls, {iou: hit}) for every GT object.
+    Returns list of rows (scenario, cls, {iou: hit}) for every GT object
+    (except the ego's own body unless include_ego).
     """
     rows = []
     missing = 0
@@ -76,6 +82,8 @@ def per_object_table(run, vis_frames, label, tau, score_thresh, ious, exclude_ca
             ok = (m['tp'] == 1) & (m['score'] >= score_thresh)
             hits[iou] = set(m['gt_id'][ok].tolist())
         for gid in fr['gt_ids'].tolist():
+            if gid == int(ego) and not include_ego:
+                continue
             obj = rec['objects'].get(gid)
             if obj is None:
                 missing += 1
@@ -138,6 +146,8 @@ def main():
     ap.add_argument('--n_boot', type=int, default=1000)
     ap.add_argument('--exclude_cav', action='store_true',
                     help='drop GT objects that are themselves CAVs')
+    ap.add_argument('--include_ego', action='store_true',
+                    help="keep the ego's own body in the GT (first-version behaviour)")
     args = ap.parse_args()
 
     vis_path = args.vis or os.path.join(args.results_dir, 'visibility_opv2v_test.pkl')
@@ -146,12 +156,14 @@ def main():
     runs = load_runs(args.results_dir)
     assert runs, f'no frames.pkl under {args.results_dir}'
     rng = np.random.default_rng(0)
-    suffix = f'{args.label}_tau{args.tau}' + ('_nocav' if args.exclude_cav else '')
+    suffix = f'{args.label}_tau{args.tau}' + ('_nocav' if args.exclude_cav else '') + \
+        ('_withego' if args.include_ego else '')
 
     tables, counts = {}, {}
     for (mode, std), run in sorted(runs.items()):
         rows, missing = per_object_table(run, vis_frames, args.label, args.tau,
-                                         args.score_thresh, args.ious, args.exclude_cav)
+                                         args.score_thresh, args.ious, args.exclude_cav,
+                                         args.include_ego)
         if missing:
             print(f'WARNING {mode} {std}: {missing} GT objects without visibility labels')
         tables[(mode, std)] = rows
@@ -205,7 +217,7 @@ def main():
         agents = fr['cav_id_list']
         for gid in fr['gt_ids'].tolist():
             obj = rec['objects'].get(gid)
-            if obj is None:
+            if obj is None or (gid == int(agents[0]) and not args.include_ego):
                 continue
             for k in agents:
                 if k in obj['vis']:
