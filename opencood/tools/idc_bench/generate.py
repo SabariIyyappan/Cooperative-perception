@@ -14,6 +14,7 @@ Usage:
 """
 
 import argparse
+import math
 import os
 import random
 import sys
@@ -203,19 +204,27 @@ def build_junction_layout(world, rng, spec, P, t_conf, twin):
             peers.append(dict(mode=mode, route=haz_route, s0=sh0 - gap, v=vh,
                               s_stop=(sh_entry - P['benign_stop_before_m'] - gap) if twin else None))
         else:                                              # waiting at another approach of the junction
-            others = [c for c in world.get_map().get_waypoint(carla.Location(x=float(conf[0]), y=float(conf[1])))
-                      .get_junction().get_waypoints(carla.LaneType.Driving)
-                      if c[0].road_id not in (a[0].road_id, b[0].road_id)]
+            def approach(c):
+                pr = c[0].previous(2.0)
+                return pr[0].road_id if pr else None
+            used = {approach(a), approach(b)}
+            others = []
+            for c in world.get_map().get_waypoint(carla.Location(x=float(conf[0]), y=float(conf[1]))) \
+                    .get_junction().get_waypoints(carla.LaneType.Driving):
+                if approach(c) in used:
+                    continue
+                prev = c[0].previous(rng.uniform(3.0, 15.0))
+                if not prev:
+                    continue
+                xy = [prev[0].transform.location.x, prev[0].transform.location.y]
+                if ego_route.project(xy)[1] < 4.0 or haz_route.project(xy)[1] < 4.0:
+                    continue                               # never on (or next to) the ego / hazard path
+                others.append(prev[0])
             if not others:
                 continue
-            c = rng.choice(others)
-            prev = c[0].previous(rng.uniform(3.0, 15.0))
-            if not prev:
-                continue
-            peers.append(dict(mode=mode, route=make_route((prev[0], prev[0]), before=0.0, after=1.0), s0=0.0, v=0.0))
-    for p in peers:
-        if p['s0'] < 0:
-            p['s0'] = 0.0
+            w = rng.choice(others)
+            peers.append(dict(mode=mode, route=make_route((w, w), before=0.0, after=1.0), s0=0.0, v=0.0))
+    peers = [p for p in peers if p['s0'] >= 0]             # a follower that would start before the route: dropped
     roles['peers'] = peers
     roles['conflict_xy'] = [float(conf[0]), float(conf[1])]
     roles['junction_id'] = jid
@@ -266,8 +275,7 @@ def build_highway_layout(world, rng, spec, P, t_conf, twin):
             peers.append(dict(mode=mode, route=ego_route, s0=sh0 - gap, v=vh, lateral=(lambda t, lat=lat: lat)))
         else:
             peers.append(dict(mode=mode, route=ego_route, s0=truck_c0 + gap, v=ve))
-    for p in peers:
-        p['s0'] = max(p['s0'], 0.0)
+    peers = [p for p in peers if p['s0'] >= 0]
     roles['peers'] = peers
     c = ego_route.pose(sh0 + vh * t_conf, lat / 2)     # hazard centre on the lane boundary at t_conf
     roles['conflict_xy'] = [c.location.x, c.location.y]
@@ -320,6 +328,20 @@ def run_scenario(args):
                 movers.append(k)
                 actors.append(k.actor)
                 return k
+            # drop peers whose start is within 6 m of an already placed role (spawn overlaps)
+            def start_xy(d):
+                tf = d['route'].pose(d['s0'], d['lateral'](0.0) if d.get('lateral') else 0.0)
+                return (tf.location.x, tf.location.y)
+            placed = [start_xy(roles[r]) for r in ('ego', 'hazard', 'occluder') if r in roles]
+            kept = []
+            for p in roles['peers']:
+                xy = start_xy(p)
+                if all(math.hypot(xy[0] - q[0], xy[1] - q[1]) > 6.0 for q in placed):
+                    kept.append(p)
+                    placed.append(xy)
+                else:
+                    skipped.append('peer_' + p['mode'] + ' (overlap)')
+            roles['peers'] = kept
             ego = spawn('ego', roles['ego'])
             peer_k = [spawn('peer_' + p['mode'], dict(p, bp=CAV_BP), optional=True) for p in roles['peers']]
             peer_k = [k for k in peer_k if k is not None]
@@ -344,10 +366,15 @@ def run_scenario(args):
                 rec.add_vehicle_agent(k.actor)
 
             def before_tick(count):
+                # set_transform is asynchronous and sometimes landed one tick late (recorded 1.5x steps);
+                # apply all poses synchronously before the tick
                 t = (count + 1) * bench['fixed_delta_s']
+                cmds = []
                 for k in movers:
-                    v = k.apply(t, bench['fixed_delta_s'])
+                    tf, v = k.target(t)
+                    cmds.append(carla.command.ApplyTransform(k.actor, tf))
                     rec.speed_override[k.actor.id] = 3.6 * v
+                client.apply_batch_sync(cmds, False)
 
             t0 = time.time()
             for _ in range(int(round(t_end / bench['fixed_delta_s']))):

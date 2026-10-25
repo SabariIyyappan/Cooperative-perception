@@ -228,14 +228,14 @@ class Kinematic(object):
                 return s, v
         return s, self.v
 
-    def apply(self, t, dt):
+    def target(self, t):
+        """(transform, speed m/s) at time t; applied by the caller in one synchronous batch per tick."""
         s, v = self.state(t)
         tf = self.route.pose(s, self._lat(t))
         if self.lateral is not None:                 # heading follows the lateral motion
             dl = (self._lat(t + 0.05) - self._lat(t - 0.05)) / 0.1
             tf.rotation.yaw += math.degrees(math.atan2(dl, max(v, 0.1)))
-        self.actor.set_transform(tf)
-        return v
+        return tf, v
 
 
 # ---------------------------------------------------------------- scenario sampling

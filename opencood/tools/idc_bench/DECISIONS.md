@@ -97,3 +97,34 @@ known over V2X, virtual stop lines on. Agent bodies are excluded from labelled o
   and a 3 s label horizon, frames up to 1 s before the conflict are labelled.
 - **Roles** (hazard, occluder, peer mode, background) are attached to every labelled object, so G1 can check
   whether IDC objects are the staged hazards.
+
+## 5. DeepAccident census: clips end at the crash (found 2026-10-24, after the first census run)
+
+- **Clip length:** in every accident clip checked (28), the colliding pair's closest approach is the clip's last
+  frame (clips are 3.6–9.4 s, median 5.35 s).
+- **Effect on the first run:** that run required a full 3 s of future, so every labelled frame was ≥ 3 s before the
+  crash and the 0–3 s before impact were never labelled. Its result (2–3 IDC instances, a 0.6–1.0 point at-fault
+  reduction) measures this clip structure, not the dataset's content. It is kept as `labels_deepaccident_val.pkl`
+  and reported as such.
+- **Second run:** `min_future_s: 1.0` labels frames with ≥ 1 s of future and evaluates on the steps that exist, up
+  to the crash (`labels_deepaccident_val_minfut1.pkl`). This is the DeepAccident primary for the census. The
+  settings are otherwise identical.
+
+## 6. First E3 pilot invalid: generator bugs (2026-10-25)
+
+The first 120-scene pilot (archived in `data/idc_bench/pilot_s_v1_buggy`, `results/idc_bench/E3_v1_buggy`) failed
+validation in 112 of 120 scenes, so it is not used for the gate. Three bugs, all fixed:
+
+1. **Pose jitter.** `set_transform` is asynchronous and sometimes landed one tick late (1.5× steps,
+   "teleports"). Kinematic poses are now applied with `apply_batch_sync` before each tick. A test scene shows
+   0 teleports.
+2. **Queue peers misplaced.** They were filtered on junction-internal road ids, which excluded nothing, so they
+   were sometimes placed on the ego's own lane. Approaches are now compared by incoming road, and positions within
+   4 m of the ego or hazard route are rejected. These peers caused every benign-twin at-fault plan.
+3. **Spawn overlaps.** Followers whose start was clipped to the route start overlapped other roles. Such
+   followers are now dropped, as is any peer starting within 6 m of an already placed role (recorded in
+   `skipped_roles`).
+
+Preliminary signal from the invalid run, for the record only: S2 had IDC in 4/20 hazard scenes (all IDC = the
+staged hazard); S1 and S5 had 0. The re-run uses the bug-fixed generator with **no tuning** (user decision); any
+tuning is decided from the clean G1 result.

@@ -43,6 +43,9 @@ def label_deepaccident(job):
     out, dropped, info = {}, 0, {}
     t = time.time()
     lab = FrameLabeler(cfg)
+    # DeepAccident clips end at the crash: frames closer to it than horizon_s can still be evaluated on the
+    # steps that exist (min_future_s < horizon_s); v1's rule (full horizon required) is the default
+    min_future = int(round(cfg.get('min_future_s', cfg['horizon_s']) / cfg['dt']))
     for ego in VEHICLE_AGENTS:
         try:
             sd = DeepAccidentScenario(root, group, scen, cfg, ego_agent=ego)
@@ -56,7 +59,7 @@ def label_deepaccident(job):
         for ti in range(len(sd.timestamps)):
             if max_frames is not None and n >= max_frames:
                 break
-            if sd.n_future_steps(ti) < lab.H:
+            if sd.n_future_steps(ti) < min_future:
                 dropped += 1
                 continue
             out[(sd.name, sd.timestamps[ti])] = lab.label(sd, ti, sd.visibility_record(ti))
