@@ -1,0 +1,7 @@
+set,n_objects,n_positive_cns,sum_positive_cns,top1pct_share,top5pct_share,top10pct_share
+shared,3681,10,0.5334528505495489,1.0,1.0,1.0
+ego_visible,20800,281,26.96800049419114,0.9990723122812307,1.0,1.0
+
+idc_share_of_shared_positive_cns,0.0
+safety_critical_share_of_shared_positive_cns,0.0
+frames,1627,frames_value_coop_pos,4,sum_value_coop,-1.5960152565153498

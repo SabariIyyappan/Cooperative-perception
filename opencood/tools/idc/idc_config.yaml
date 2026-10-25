@@ -1,0 +1,57 @@
+# IDC gate configuration. Primary (pre-registered) setting; every sweep in
+# label_idc.py --override changes one key at a time. See DECISIONS.md.
+
+seed: 303
+
+# --- data
+dt: 0.1                 # s per timestamp key (keys step by 2); verified in tests
+speed_unit: kmh         # yaml `speed` / `ego_speed` are km/h
+comm_range: 70.0        # from the CoAlign model config
+max_cav: 5
+vis_label: lidar        # lidar | geom
+vis_tau: 3              # points in box for "agent sees object"
+cav_states_known: true  # peer CAV k's own state is known iff k is in the coalition
+exclude_agent_bodies: true  # connected cars' bodies never count as labelled / recall objects (still planner obstacles)
+
+# --- scene
+horizon_s: 3.0          # ground-truth evaluation horizon (sweep 2.0, 4.0)
+path_horizon_s: 10.0    # logged ego positions used for the reference path
+path_min_extra_m: 10.0  # extend straight if path shorter than vmax*proposal_horizon + this
+virtual_stop_lines: true      # logged ego stop with no lead vehicle -> static stop line
+stop_speed_mps: 0.5
+stop_lead_dist_m: 12.0
+speed_limit_min_mps: 8.33     # speed limit proxy = max(scenario max ego speed, this)
+
+# --- planner (PDM-Closed values from tuplan_garage pdm_closed_planner.yaml)
+planner: pdm            # pdm | idm
+proposal_horizon_s: 4.0
+speed_limit_fractions: [0.2, 0.4, 0.6, 0.8, 1.0]
+min_gap_to_lead_agent: 1.0
+headway_time: 1.5
+accel_max: 1.5
+decel_max: 3.0
+idm_exponent: 10
+weights: {progress: 5.0, ttc: 5.0, comfort: 2.0}
+planner_ttc_steps: [0, 3, 6, 9]   # nuPlan/PDM TTC projection offsets (x dt)
+stopped_speed: 0.05               # collision typing (nuPlan)
+ttc_stopped_speed: 0.005
+progress_distance_threshold: 0.1
+emergency_brake: {time_to_collision_s: 2.0, max_ego_speed: 5.0, decel: 4.05}
+comfort: {min_lon_accel: -4.05, max_lon_accel: 2.40, max_abs_lon_jerk: 4.13,
+          max_abs_lat_accel: 4.89, max_abs_yaw_rate: 0.95, max_abs_yaw_accel: 1.93}
+agent_ahead_deg: 30.0
+agent_behind_deg: 150.0
+ttc_rule: not_behind     # not_behind (no map -> every frame treated as intersection) | ahead
+
+# --- labels
+box_inflation_m: 0.5     # added to object half-extents in ground-truth safety checks
+ttc_threshold_s: 1.5     # safety-critical if min TTC with o below this
+ttc_cap_s: 3.0
+traj_change_l2_m: 1.0    # plan-changing if mean L2 over horizon above this
+decision_window_s: 1.0   # decision class from mean accel over this window
+decision_brake: -2.0     # mean accel < this -> brake; < 0 -> slow; else proceed
+prediction: cv           # cv | oracle (ground-truth futures as planner input)
+
+# --- analysis
+score_thresh: 0.2
+bootstrap_reps: 2000

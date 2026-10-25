@@ -1,0 +1,4 @@
+variant,n_idc,idc_events,jaccard_vs_primary,intersection
+primary,2,2,1.0,2
+ttc1.0,0,0,0.0,0
+ttc2.0,0,0,0.0,0

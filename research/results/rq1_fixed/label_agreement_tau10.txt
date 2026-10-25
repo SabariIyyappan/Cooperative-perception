@@ -1,0 +1,22 @@
+reference run: ('ego_only', 0.0), tau=10
+(object, agent) pairs: (lidar_visible, geom_visible) -> count
+  (False, False): 7154
+  (False, True): 17630
+  (True, False): 1106
+  (True, True): 59368
+object classes: (lidar_class, geom_class) -> count
+  ('co_visible', 'co_visible'): 20977
+  ('ego_only', 'ego_only'): 2594
+  ('peer_only', 'co_visible'): 2428
+  ('none', 'co_visible'): 1646
+  ('ego_only', 'co_visible'): 1198
+  ('none', 'ego_only'): 540
+  ('peer_only', 'peer_only'): 401
+  ('none', 'peer_only'): 312
+  ('none', 'none'): 228
+  ('co_visible', 'peer_only'): 180
+  ('co_visible', 'ego_only'): 63
+  ('ego_only', 'none'): 60
+  ('ego_only', 'peer_only'): 29
+  ('peer_only', 'ego_only'): 4
+  ('peer_only', 'none'): 3
