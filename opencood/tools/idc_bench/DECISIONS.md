@@ -1,0 +1,85 @@
+# IDC benchmark (v2): decisions log
+
+Brief: `research/briefs/implementation_v2.md`. v1 code in `opencood/tools/idc/` is imported, not copied.
+Library code under `opencood/` is unchanged.
+
+## 0. Carried over from v1 (unchanged unless noted)
+
+Primary label setting = v1 pre-registration (`opencood/tools/idc/DECISIONS.md` §0): LiDAR points in box τ = 3,
+horizon 3 s, TTC 1.5 s, inflation 0.5 m, constant-velocity prediction, PDM-Closed re-implementation, peer CAV states
+known over V2X, virtual stop lines on. Agent bodies are excluded from labelled objects and recall
+(`exclude_agent_bodies`), and stay as planner obstacles.
+
+## 1. Environment (E2), verified 2026-10-24
+
+- **CARLA 0.9.12** runs headless in Docker (`carlasim/carla:0.9.12`, `--gpus all --net=host`, `-RenderOffScreen`).
+  It listens on 2000/2001. The image ships Town01–05 and Town10HD, but not Town06/07 (AdditionalMaps); none are
+  needed for S1/S2/S5.
+- **Client:** conda env `opencda` (py3.7.10 per OpenCDA `environment.yml`), with the CARLA 0.9.12 cp37 wheel copied
+  from the image (`tools/carla_0.9.12_PythonAPI`).
+- **OpenCDA:** cloned at `tools/OpenCDA`, commit `72b17e7`.
+- **OPV2V sensor setup, measured from OPV2V test point clouds:**
+  - max range 119.9 m;
+  - elevation +2° to −25°;
+  - about 57k points per frame;
+  - 4 columns (xyz + intensity);
+  - LiDAR mounted 1.90 m above `true_ego_pos`.
+  This matches OpenCDA's `default.yaml` LiDAR exactly: 32 channels, range 120, 1M points/s, rotation 20 Hz, fov
+  +2/−25, dropoff 0.3/0.7/0.4, noise 0.02. OpenCDA's `DataDumper` saves every 2nd simulation step after skipping the
+  first 60, which matches OPV2V's timestamp keys (step 2, dt 0.1 s). **Generated scenes use OpenCDA's default LiDAR
+  unchanged.**
+- **CoAlign box alignment on new data** needs a stage-1 uncertainty model. Its checkpoint is not in the authors'
+  `coalign_precalc` release, which holds only `stage1_boxes.json` for OPV2V train/val/test and DAIR-V2X. Until it is
+  obtained, generated scenes are evaluated with CoAlign without box alignment and with ego-only.
+
+## 2. DeepAccident adapter (E1/E7), verified on val
+
+- **Layout and fields:** documented in `adapters/deepaccident.py`.
+- **Time:** 10 Hz (finite-difference / labelled speed median 0.98). Speeds in m/s. Scenarios are 51 frames (5 s), so
+  with a 3 s horizon 21 frames per scenario are labelled.
+- **Agents:** 4 vehicles + 1 infrastructure unit, LiDAR 32 channels, 70 m range. That is shorter than OPV2V's 120 m,
+  and it affects sole-source distance distributions. Report it next to the census.
+- **Agent ids:** the meta file's `agents id` order is [ego_vehicle, ego_vehicle_behind, other_vehicle,
+  other_vehicle_behind], verified by matching each agent's own (−100) box with the others' labels. The
+  infrastructure unit gets id −1 and is a sensing agent with no body.
+- **Visibility:** points in the labelled 3D box from each agent's own LiDAR (ground margin 0.2 m, as
+  compute_visibility). At τ = 3 it agrees 100 % with DeepAccident's own per-agent `n_pts` (315 pairs, correlation
+  0.999). No ray-cast label.
+- **Egos:** every vehicle agent is used as ego in turn. The census reports the default ego (`ego_vehicle`), the two
+  colliding vehicles, and accident vs normal scenarios separately. Bootstrap clusters are scenarios (all egos of one
+  scenario together).
+- **All labelled classes are objects.** Pedestrians and cyclists, if present, are included in the census and
+  reported. This differs from OPV2V's vehicles-only GT.
+- **Calibration pickles** are untrusted downloads, loaded with a numpy-only unpickler.
+
+## 3. E2 toolchain pilot results (2026-10-24)
+
+- **The OPV2V LiDAR is 64-channel, not OpenCDA's current default.** Measured from OPV2V test point clouds:
+  - 64 elevation rings, +2° to −25°, spacing 0.45°;
+  - 0.354° azimuth step, i.e. 1,016 samples per ring per rotation, so 64 × 1,016 × 20 Hz ≈ 1.3M points/s;
+  - ground-ring return fraction 0.70, matching dropoff_general_rate 0.3.
+
+  OpenCDA's current `default.yaml` (32 channels, 1M points/s) gave 34.7k points per frame and CoAlign AP@0.7 0.60.
+  With 64 channels / 1.3M it gives about 45k points per frame and AP 0.85–0.90. `recorder.LIDAR_ATTRS` uses
+  64 / 1.3M; everything else is OpenCDA's default.
+- **Vehicle set:** background traffic uses OpenCDA's `car_blueprint_filter` list for CARLA 0.9.11 (the OPV2V era),
+  translated to 0.9.12 names. 2020 models, trucks, vans and emergency vehicles are excluded. The new 0.9.12
+  ambulance had recall 0 zero-shot. Scenario roles that need a truck or bus (occluders) are allowed but reported
+  separately.
+- **Traffic manager:** OpenCDA's OPV2V settings (speed −10 %, traffic lights ignored 100 %, auto lane change on).
+  Respecting lights caused frequent harsh stops.
+- **Connected cars** in plain scenes are placed on the ego's road (same CARLA road id, 8–60 m apart). Peers on
+  other streets behind buildings lowered LiDAR-vs-ray-cast agreement to 0.54.
+- **OPV2V `vehicles` lists are hit-filtered:** within 120 m and hit by that agent's semantic LiDAR (OpenCDA
+  `filter_vehicle_out_sensor`). Generated yamls follow the same rule. `gt_actors.yaml` keeps every vehicle
+  unfiltered for the labeler, so hidden hazards are never missing from safety evaluation.
+- **Pilot (3 scenes, Town05/03/10HD, 2–3 connected cars, 243 frames):** CoAlign without box alignment AP@0.7
+  0.873 (OPV2V test 0.915); ego-only 0.714 (0.743). Inside the 5–10 point domain-gap band.
+  - First run with 32-channel LiDAR and unrestricted traffic: 0.60. After the LiDAR fix: 0.901 / 0.728, on scenes
+    whose peers were not yet road-constrained.
+- **Validation:** all pass on format, dt and units (finite-difference / yaml speed 0.999), gt consistency, no
+  teleports, no spawn overlaps. Two realism differences are reported, not failed:
+  - harsh braking (|dv/dt| > 15 m/s²) on 0.3–0.7 % of object-steps vs 0.009 % in OPV2V (CARLA 0.9.12 TM);
+  - LiDAR-vs-ray-cast agreement 0.74–0.84 vs 0.90 on OPV2V (building occlusion in these towns).
+- **Cost:** about 8 s of simulated driving in 90–170 s wall time with 2–3 connected cars, about 130 MB per agent
+  per 8 s (ASCII PCD, as OPV2V).

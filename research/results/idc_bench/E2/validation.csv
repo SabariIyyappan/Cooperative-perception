@@ -1,0 +1,4 @@
+fd_over_yaml_speed,frames,gt_mismatch,harsh_brake_rate,n_agents,pass,points_per_frame,problems,scene,spawn_overlaps,teleports,vis_agreement
+0.9993480356555168,81,0,0.002616279069767442,2,True,44369,,plain_Town03_seed0002,0,0,0.8366013071895425
+0.9989963790683514,81,0,0.004427083333333333,3,True,44989,,plain_Town05_seed0001,0,0,0.744807121661721
+0.9998486954581886,81,0,0.006762295081967213,3,True,41663,,plain_Town10HD_seed0003,0,0,0.8087523905951176

@@ -1,0 +1,61 @@
+# -*- coding: utf-8 -*-
+"""
+Model inference over OPV2V-format data outside dataset/OPV2V (generated scenes, pilots), with the RQ1
+sweep's seeding, id-aware matching and dump format (frames.pkl per mode and noise level).
+
+It reuses opencood/tools/rq1/run_rq1_sweep.py unchanged except for build_hypes, which here points the
+test split at --data_dir. CoAlign's box alignment needs precomputed stage-1 boxes for that data
+(--stage1_json); without them only ego_only and fusion_noBA run.
+
+Usage:
+  python opencood/tools/idc_bench/run_bench.py --data_dir ../data/idc_bench/pilot_plain \
+      --model_dir opencood/logs/opv2v_coalign_woba_withnoise_2023_02_10_13_46_05 --mode fusion_noBA \
+      --noise 0 --out_dir ../results/idc_bench/E2/pilot_plain
+"""
+
+import os
+import sys
+from collections import OrderedDict
+
+from opencood.hypes_yaml import yaml_utils
+from opencood.tools.rq1 import run_rq1_sweep
+
+
+def _pop_arg(name):
+    if name not in sys.argv:
+        return None
+    i = sys.argv.index(name)
+    val = sys.argv[i + 1]
+    del sys.argv[i:i + 2]
+    return val
+
+
+def main():
+    data_dir = _pop_arg('--data_dir')
+    stage1 = _pop_arg('--stage1_json')
+    assert data_dir, '--data_dir is required'
+    data_dir = os.path.abspath(data_dir)
+
+    def build_hypes(opt, std):
+        hypes = yaml_utils.load_yaml(None, opt)
+        hypes['validate_dir'] = data_dir
+        hypes['test_dir'] = data_dir
+        if opt.mode == 'fusion_BA':
+            assert stage1, 'fusion_BA on new data needs --stage1_json (precomputed stage-1 boxes)'
+            hypes['box_align']['val_result'] = stage1
+        else:
+            hypes.pop('box_align', None)
+        if opt.max_cav is not None:
+            hypes['train_params']['max_cav'] = opt.max_cav
+        noise = OrderedDict()
+        noise['add_noise'] = True
+        noise['args'] = {'pos_std': std, 'rot_std': std, 'pos_mean': 0, 'rot_mean': 0}
+        hypes['noise_setting'] = noise
+        return hypes
+
+    run_rq1_sweep.build_hypes = build_hypes
+    run_rq1_sweep.main()
+
+
+if __name__ == '__main__':
+    main()
