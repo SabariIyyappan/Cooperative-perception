@@ -1,0 +1,11 @@
+# S2 straight crossing paths at a junction (NHTSA: straight crossing paths)
+type: s2_crossing
+layout: crossing
+towns: [Town03, Town05, Town04, Town10HD]
+ego_speed: [6.0, 11.0]
+hazard_speed: [6.0, 12.0]
+offset_s: [-1.5, 1.5]
+occluder_prob: 0.8             # parked truck/van next to the hazard's lane near the junction
+n_peers: [1, 4]
+peer_modes: [follow_ego, behind_hazard, queue]
+n_background: [5, 20]

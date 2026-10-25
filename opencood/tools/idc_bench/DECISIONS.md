@@ -83,3 +83,17 @@ known over V2X, virtual stop lines on. Agent bodies are excluded from labelled o
   - LiDAR-vs-ray-cast agreement 0.74–0.84 vs 0.90 on OPV2V (building occlusion in these towns).
 - **Cost:** about 8 s of simulated driving in 90–170 s wall time with 2–3 connected cars, about 130 MB per agent
   per 8 s (ASCII PCD, as OPV2V).
+
+## 4. Labels on generated scenes (E3), pre-registered 2026-10-24 before any G1 label was inspected
+
+- **Labeler:** v1 `FrameLabeler` on `BenchScenario`.
+  - Tracks come from `gt_actors.yaml` (every vehicle, hit-filter not applied).
+  - The ego path is the planned route from `scenario_meta.yaml`.
+  - Visibility comes from `compute_visibility.py` on the OPV2V-format yamls. A hazard that no agent's semantic
+    LiDAR hits is not in any list, so it is classed `unavailable`, which is correct.
+- **Decision deadband:** `decision_slow = -0.5` m/s² (v1: 0). Near-constant speed counts as "proceed", not
+  "slow". This changes plan-changing only; safety-critical and IDC are unaffected. The v1 default is unchanged.
+- **Time to conflict** per frame = (conflict tick − frame tick) × 0.05 s. With a 2 s window after the conflict
+  and a 3 s label horizon, frames up to 1 s before the conflict are labelled.
+- **Roles** (hazard, occluder, peer mode, background) are attached to every labelled object, so G1 can check
+  whether IDC objects are the staged hazards.

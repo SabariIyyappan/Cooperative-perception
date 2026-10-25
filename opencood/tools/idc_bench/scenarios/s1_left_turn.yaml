@@ -1,0 +1,11 @@
+# S1 unprotected left turn (NHTSA: left turn across path, opposite direction)
+type: s1_left_turn
+layout: left_turn
+towns: [Town03, Town05, Town04, Town10HD]
+ego_speed: [5.0, 9.0]          # m/s through the turn
+hazard_speed: [8.0, 13.0]      # m/s, oncoming straight
+offset_s: [-1.5, 1.5]          # hazard arrival minus ego arrival at the conflict point
+occluder_prob: 0.8             # oncoming truck/van waiting in the lane left of the hazard
+n_peers: [1, 4]
+peer_modes: [follow_ego, behind_hazard, queue]
+n_background: [5, 20]

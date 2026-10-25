@@ -330,7 +330,7 @@ class Planner:
         acc = (v[m] - v[0]) / (m * self.dt)
         if acc < cfg['decision_brake']:
             return 'brake'
-        if acc < 0:
+        if acc < cfg.get('decision_slow', 0.0):
             return 'slow'
         return 'proceed'
 

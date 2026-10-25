@@ -1,0 +1,17 @@
+# IDC benchmark configuration (brief Section 10). Label thresholds = v1 primary setting (idc_config.yaml).
+seed: 303
+window_before_conflict_s: 8.0
+window_after_conflict_s: 2.0
+warmup_s: 3.0                  # 60 ticks, as OpenCDA data dumping
+fixed_delta_s: 0.05
+hard_brake_mps2: -4.0          # false-alarm rule
+earliness_persist_frames: 3
+exclude_agent_bodies: true
+benign_stop_before_m: 3.0      # benign twin: hazard stops this far before the junction / lane boundary
+benign_decel_mps2: 3.0
+
+# label settings that differ from the v1 primary setting (pre-registered 2026-10-24, before any G1 label
+# was inspected): decision deadband, so near-constant speed is 'proceed', not 'slow' (affects plan_changing
+# only; safety_critical / IDC do not use decision classes)
+label_overrides:
+  decision_slow: -0.5
