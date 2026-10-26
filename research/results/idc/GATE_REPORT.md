@@ -107,15 +107,17 @@ reads 0.75. Figure: `phase2/fig_e6_ap_vs_idc_iou0.7.png`.
 
 ## E7 Detection-driven driving (Phase 2)
 
-Plans built from each model's detections (score ≥ 0.2), evaluated on ground truth, 1,690 frames:
+Plans built from each model's detections (score ≥ 0.2), evaluated on ground truth, 1,690 frames. **Corrected
+2026-10-25:** the first version treated the ego's own detected body as an obstacle (fusion detects it, because the
+library GT contains it). See `phase2_e7fix/`.
 
 | Mode | GT at-fault rate, every σ |
 |---|---|
-| Ego only | 3.4 % [0.5, 8.1] |
-| CoAlign / fusion w/o BA | 2.4 % [0.1, 6.8] |
+| Ego only | 3.85 % [0.6, 8.4] |
+| CoAlign / fusion w/o BA | 3.79 % [0.6, 9.0] |
 
-The rate **does not change with pose noise at all**, even though AP drops to 0.75. On OPV2V, the detection losses
-that noise causes do not reach the driving outcome of this planner.
+On OPV2V, cooperation does not measurably change the driving outcome, and the rate does not change with pose noise
+at all, even though AP drops to 0.75.
 
 ## Correction to RQ1
 

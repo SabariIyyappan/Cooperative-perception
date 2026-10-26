@@ -53,7 +53,27 @@ def main():
         hypes['noise_setting'] = noise
         return hypes
 
+    # frames where no agent's LiDAR hits any vehicle have an empty GT list, which the library's
+    # generate_gt_bbx cannot handle: skip them in collate (the sweep loop skips None batches)
+    orig_build = run_rq1_sweep.build_dataset
+
+    def build_dataset(*a, **k):
+        ds = orig_build(*a, **k)
+        collate = ds.collate_batch_test
+
+        def safe_collate(batch):
+            out = collate(batch)
+            if out is not None and float(out['ego']['object_bbx_mask'].sum()) == 0:
+                safe_collate.skipped += 1
+                print(f'skipping frame without GT objects ({safe_collate.skipped} so far)', flush=True)
+                return None
+            return out
+        safe_collate.skipped = 0
+        ds.collate_batch_test = safe_collate
+        return ds
+
     run_rq1_sweep.build_hypes = build_hypes
+    run_rq1_sweep.build_dataset = build_dataset
     run_rq1_sweep.main()
 
 

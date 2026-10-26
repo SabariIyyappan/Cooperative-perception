@@ -128,3 +128,17 @@ validation in 112 of 120 scenes, so it is not used for the gate. Three bugs, all
 Preliminary signal from the invalid run, for the record only: S2 had IDC in 4/20 hazard scenes (all IDC = the
 staged hazard); S1 and S5 had 0. The re-run uses the bug-fixed generator with **no tuning** (user decision); any
 tuning is decided from the clean G1 result.
+
+## 7. Clean E3 pilot: two findings in the detection stage (2026-10-25)
+
+- **Ego self-detection.** The library GT includes the ego's own body (peers list it), and fusion detects it
+  (1,725 of 1,821 S2 benign frames). `audit_from_rq1.det_scene` turned that detection into a static obstacle on
+  the ego, which corrupted detection-driven plans (decision agreement 8–20 % for fusion vs 72–82 % ego-only).
+  Fixed: detections matched to the ego id, or unmatched ones centred inside the ego, are dropped. This also fixes
+  v1 E7 on OPV2V, which is re-run.
+- **Occluder trucks are undetected zero-shot.** Recall in S2 benign twins: carlacola truck 0.06, sprinter 0.29,
+  vs cars 0.7–0.98. OPV2V has no trucks, so AP on scenario scenes (fusion w/o BA 0.74–0.76) is below the plain
+  pilot (0.87) because of the occluders, not the sensor or format. Report it as a finding: the occluding truck is
+  itself invisible to OPV2V-trained models.
+- **Frames with no GT objects** (no agent's LiDAR hits any vehicle; 80 frames) are skipped in `run_bench.py`,
+  because the library's `generate_gt_bbx` fails on empty GT.

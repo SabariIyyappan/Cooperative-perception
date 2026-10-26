@@ -127,6 +127,7 @@ def det_scene(scene, fr, iou, score_thresh, bsm):
     gid = gid_by_pred[keep] if len(fr['pred_score']) else np.zeros(0, dtype=np.int64)
     ob = scene['objects']
     row = {int(o): j for j, o in enumerate(ob['ids'])}
+    ego_id, eb = int(scene['ego']['id']), scene['ego']['box']
     boxes, vels, ids = [], [], []
     if len(corners):
         cw = np.c_[corners.reshape(-1, 3), np.ones(len(corners) * 8)] @ T.T
@@ -134,6 +135,9 @@ def det_scene(scene, fr, iou, score_thresh, bsm):
         for k in range(len(c7)):
             b = np.array([c7[k, 0], c7[k, 1], c7[k, 6], c7[k, 3] / 2, c7[k, 4] / 2])
             g = int(gid[k])
+            # the ego's own body is in the library GT (peers list it) and fusion detects it: never an obstacle
+            if g == ego_id or (g < 0 and np.hypot(b[0] - eb[0], b[1] - eb[1]) < eb[3]):
+                continue
             if g >= 0 and g in row:
                 vels.append(ob['vel0'][row[g]])
                 ids.append(g)
