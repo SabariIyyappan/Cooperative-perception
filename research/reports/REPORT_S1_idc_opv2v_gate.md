@@ -1,6 +1,6 @@
-# IDC gate report (Phases 1–2, OPV2V test)
+# S1 report: IDC gate on OPV2V (brief v1, Phases 1–2)
 
-Date: 2026-10-24 (E1/E6 updated the same day: connected cars' bodies excluded from counts and recall) · Branch `idc-gate` · Pre-registration and all judgement calls: `CoAlign/opencood/tools/idc/DECISIONS.md`
+Date: 2026-10-24 (E1/E6 updated the same day: connected cars' bodies excluded from counts and recall) · Brief: `research/briefs/implementation_v1.md` · Branch `idc-gate` · Pre-registration and all judgement calls: `CoAlign/opencood/tools/idc/DECISIONS.md`
 
 ## Verdict
 
@@ -20,7 +20,7 @@ dropping the idea, the prescribed pivot is to datasets with staged safety-critic
 
 Two results are robust and worth keeping (details below):
 1. **Sole-source recall falls 3.2–6.6× faster than AP under pose noise**, with every CI lower bound ≥ 2.4.
-2. **Correction to RQ1:** 40 % of RQ1's "peer-only" objects were the ego's own body.
+2. **Correction to S0 (visrecall, formerly "RQ1"):** 40 % of S0's "peer-only" objects were the ego's own body.
 
 ## Gate table
 
@@ -93,7 +93,7 @@ Sanity notes:
 The 2 primary instances (object 335, about 85 m away) are borderline: TTC 1.5 s with the object vs 1.2–1.4 s
 without, and **negative** CNS. See `phase1/fig_cases/`.
 
-## E6 Sole-source fragility (Phase 2, RQ1 dumps, IoU 0.7)
+## E6 Sole-source fragility (Phase 2, S0 dumps, IoU 0.7)
 
 | Mode | AP σ 0 → 0.8 | Recall, all | Recall, sole-source | Sole-source slope / AP slope [95 % CI] |
 |---|---|---|---|---|
@@ -119,12 +119,12 @@ library GT contains it). See `phase2_e7fix/`.
 On OPV2V, cooperation does not measurably change the driving outcome, and the rate does not change with pose noise
 at all, even though AP drops to 0.75.
 
-## Correction to RQ1
+## Correction to S0 (visrecall, formerly "RQ1")
 
-RQ1's ground truth includes the ego's own body, because peers list the ego among their vehicles. 917 of the 2,276
+S0's ground truth includes the ego's own body, because peers list the ego among their vehicles. 917 of the 2,276
 "peer-only" objects (40 %) are the ego body, detected at 0.94. Without them, peer-only recall at IoU 0.7 goes from
 0.639 to 0.366 (BA) and from 0.655 to 0.097 (noBA) as σ goes 0 → 0.8, instead of the reported 0.761 → 0.583 and
-0.770 → 0.422. The RQ1 dashboard headline should be updated. RQ1's `--exclude_cav` tables already mostly removed
+0.770 → 0.422. The S0 dashboard has been updated. S0's `--exclude_cav` tables already mostly removed
 this effect.
 
 ## Limitations
@@ -154,12 +154,12 @@ this effect.
 ```
 conda activate coalign && cd CoAlign
 python -m unittest opencood.tools.idc.tests.test_idc
-python opencood/tools/idc/label_idc.py --data_dir dataset/OPV2V/test --vis ../results/rq1/visibility_opv2v_test.pkl \
+python opencood/tools/idc/label_idc.py --data_dir dataset/OPV2V/test --vis ../results/visrecall/visibility_opv2v_test.pkl \
     --out_dir ../results/idc/phase1 --split test
 bash ../results/idc/phase1/run_variants.sh            # 13 robustness variants (~70 min)
 python opencood/tools/idc/analyze_idc.py --labels ../results/idc/phase1/labels_test.pkl --data_dir dataset/OPV2V/test \
     --out_dir ../results/idc/phase1 --variants tau1=../results/idc/phase1/labels_test_tau1.pkl ...
-python opencood/tools/idc/audit_from_rq1.py --labels ../results/idc/phase1/labels_test.pkl --rq1 ../results/rq1 \
+python opencood/tools/idc/audit_from_visrecall.py --labels ../results/idc/phase1/labels_test.pkl --visrecall_dir ../results/visrecall \
     --data_dir dataset/OPV2V/test --out_dir ../results/idc/phase2
 python opencood/tools/idc/plot_idc.py --phase1 ../results/idc/phase1 --phase2 ../results/idc/phase2 --cases 10 \
     --data_dir dataset/OPV2V/test

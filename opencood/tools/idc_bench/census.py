@@ -35,7 +35,7 @@ from opencood.tools.idc.label_idc import PLANNER_VERSION, FrameLabeler, git_comm
 from opencood.tools.idc.scene_builder import load_cfg
 from opencood.tools.idc_bench.adapters.deepaccident import VEHICLE_AGENTS, DeepAccidentScenario, \
     list_scenarios
-from opencood.tools.rq1.analyze_rq1 import bootstrap
+from opencood.tools.visrecall.analyze_visrecall import bootstrap
 
 
 def label_deepaccident(job):

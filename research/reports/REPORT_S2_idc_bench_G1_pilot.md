@@ -1,6 +1,6 @@
-# Gate G1: pilot of staged occlusion conflicts (E1 census, E2 toolchain, E3 pilot)
+# S2 report: IDC benchmark, gate G1 (brief v2: E1 census, E2 toolchain, E3 pilot)
 
-Date: 2026-10-25 · Branch `idc-bench` · Decisions log: `CoAlign/opencood/tools/idc_bench/DECISIONS.md`
+Date: 2026-10-25 · Brief: `research/briefs/implementation_v2.md` · Plan: `research/plans/PLAN_S2_upto_G1.md` · Branch `idc-bench` · Decisions log: `CoAlign/opencood/tools/idc_bench/DECISIONS.md`
 
 ## Verdict: **pivot (tune once), per type**
 
@@ -110,9 +110,9 @@ S5's low agreement comes from the undetected lead truck (detection-driven plans 
 
 ## Corrections made while running
 
-- **RQ1:** the ego body in GT (fixed and pushed earlier).
+- **S0 (visrecall, formerly "RQ1"):** the ego body in GT (fixed and pushed earlier).
 - **v1 E7 (OPV2V):** the detection-driven planner treated the ego's own detected body as an obstacle. Corrected
-  rates: ego-only 3.85 %, fusion 3.79 % (was 3.4 % / 2.4 %). Still flat across pose noise. `GATE_REPORT.md`
+  rates: ego-only 3.85 %, fusion 3.79 % (was 3.4 % / 2.4 %). Still flat across pose noise. `REPORT_S1_idc_opv2v_gate.md`
   is updated.
 
 ## Pending

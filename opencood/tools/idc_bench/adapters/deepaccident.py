@@ -31,7 +31,7 @@ import re
 import numpy as np
 
 from opencood.tools.idc.scene_builder import ScenarioData
-from opencood.tools.rq1.compute_visibility import points_in_box_count
+from opencood.tools.visrecall.compute_visibility import points_in_box_count
 
 VEHICLE_AGENTS = ('ego_vehicle', 'ego_vehicle_behind', 'other_vehicle', 'other_vehicle_behind')
 RSU = 'infrastructure'

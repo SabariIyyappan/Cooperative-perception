@@ -17,7 +17,7 @@ replace it after the fact.
 | planner | PDM-Closed re-implementation (`planner_pdm.py`, `planner: pdm`) |
 | CAVs | peer CAV states known over V2X, so CAV objects are never IDC (`cav_states_known: true`) |
 | virtual stop lines | on |
-| detection score threshold / IoU | 0.2 / 0.5 and 0.7 (as RQ1) |
+| detection score threshold / IoU | 0.2 / 0.5 and 0.7 (as S0 / visrecall) |
 | CIs | 95 % bootstrap, resampling the 16 test scenarios, 2000 reps |
 
 **Gate thresholds.** Copied from implementation.md Section 9, with these operational definitions fixed in advance:
@@ -56,7 +56,7 @@ replace it after the fact.
 - The object universe is the union of all CAVs' `vehicles` lists (first CAV wins, as `compute_visibility.py`), plus
   each CAV's own body from `true_ego_pos` when no peer lists it. The ego's own body is excluded.
 - Agents per frame = CAVs within `comm_range` 70 m of the ego by clean `lidar_pose`, which is the dataset rule at
-  noise 0. Checked against RQ1 `cav_id_list` in tests.
+  noise 0. Checked against S0 (visrecall) `cav_id_list` in tests.
 - Frames with less than `horizon_s` of future in the scenario are dropped and counted in `meta`.
 
 ## 2. Planner (PDM-Closed re-implementation)
@@ -129,4 +129,4 @@ Deviations forced by having no map or nuPlan devkit:
 - **Agent bodies** (`exclude_agent_bodies: true`). Connected cars' own bodies are never labelled objects and never
   count in recall classes (E1 counts, E6 "all"). They stay in the planner scene as obstacles whose state arrives over
   V2X. The ego's body was already excluded from the scene. IDC labels are unchanged by this flag; only counts and
-  recall denominators change. `analyze_rq1.py` received the matching fix for the ego body (commit de07ffc).
+  recall denominators change. `analyze_visrecall.py` received the matching fix for the ego body (commit de07ffc).

@@ -1,4 +1,4 @@
-# RQ1: Does robust fusion suppress objects only one car can see?
+# S0 (visrecall, formerly "RQ1"): Does robust fusion suppress objects only one car can see?
 
 Research question: robust collaborative-perception methods work by agreement between cars. Do they
 throw away objects that only one agent sees, and does the overall AP score hide it?
@@ -9,7 +9,7 @@ noise grows, and overall AP hides it.
 
 > **Correction (2026-10-24).** The first version counted the ego car's own body as a ground-truth object
 > (peers list the ego among their vehicles). 917 of the 2,276 "peer-only" objects were the ego body, detected
-> at about 0.94, which made peer-only recall look higher and steadier. `analyze_rq1.py` now drops the ego body
+> at about 0.94, which made peer-only recall look higher and steadier. `analyze_visrecall.py` now drops the ego body
 > by default (`--include_ego` reproduces the old numbers). The conclusion holds, and the fragility is larger.
 > AP is the library's evaluation and is unchanged.
 
@@ -58,24 +58,24 @@ Our CoAlign AP matches the authors' published values at σ = 0, 0.2 and 0.4 (0.9
 | File | Purpose |
 |---|---|
 | `compute_visibility.py` | per object and car: LiDAR point count plus geometric ray cast |
-| `rq1_utils.py` | seeded noise per sample, ground truth that keeps object ids, id-aware matching, ego-only slicing |
-| `run_rq1_sweep.py` | noise sweep for one mode; dumps per-frame matches |
-| `analyze_rq1.py` | recall by class, bootstrap intervals, alignment effect, label agreement |
-| `plot_rq1.py` | recall-vs-noise and alignment-effect figures |
+| `visrecall_utils.py` | seeded noise per sample, ground truth that keeps object ids, id-aware matching, ego-only slicing |
+| `run_visrecall_sweep.py` | noise sweep for one mode; dumps per-frame matches |
+| `analyze_visrecall.py` | recall by class, bootstrap intervals, alignment effect, label agreement |
+| `plot_visrecall.py` | recall-vs-noise and alignment-effect figures |
 
 ## Reproduce
 
 ```bash
 conda activate coalign && cd CoAlign
-python opencood/tools/rq1/compute_visibility.py --data_dir dataset/OPV2V/test \
-    --out ../results/rq1/visibility_opv2v_test.pkl
+python opencood/tools/visrecall/compute_visibility.py --data_dir dataset/OPV2V/test \
+    --out ../results/visrecall/visibility_opv2v_test.pkl
 for m in fusion_BA fusion_noBA ego_only; do
-  python opencood/tools/rq1/run_rq1_sweep.py \
+  python opencood/tools/visrecall/run_visrecall_sweep.py \
     --model_dir opencood/logs/opv2v_coalign_woba_withnoise_2023_02_10_13_46_05 \
-    --mode $m --out_dir ../results/rq1
+    --mode $m --out_dir ../results/visrecall
 done
-python opencood/tools/rq1/analyze_rq1.py --results_dir ../results/rq1
-python opencood/tools/rq1/plot_rq1.py --results_dir ../results/rq1 --iou 0.7
+python opencood/tools/visrecall/analyze_visrecall.py --results_dir ../results/visrecall
+python opencood/tools/visrecall/plot_visrecall.py --results_dir ../results/visrecall --iou 0.7
 ```
 
 The library code is unchanged, so the baseline reproduction still holds.

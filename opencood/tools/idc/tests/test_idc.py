@@ -4,7 +4,7 @@ Unit tests for the IDC gate (implementation.md Section 11, items 1-4 and 6).
 
   python -m unittest opencood.tools.idc.tests.test_idc -v      (from CoAlign/)
 
-Data-dependent tests skip when OPV2V test or the RQ1 results are missing.
+Data-dependent tests skip when OPV2V test or the S0 (visrecall) results are missing.
 """
 
 import itertools
@@ -21,7 +21,7 @@ from opencood.tools.idc.tests.synthetic import make_scene
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))
 DATA = os.path.join(ROOT, 'dataset', 'OPV2V', 'test')
-RQ1 = os.path.join(ROOT, '..', 'results', 'rq1')
+VISRECALL = os.path.join(ROOT, '..', 'results', 'visrecall')
 
 
 def plan_and_eval(scene, known, cfg=None):
@@ -153,10 +153,10 @@ class TestSceneBuilder(unittest.TestCase):
              for t in range(1, len(sd.timestamps)) if sd.cav_speed[e][t] > 3]
         self.assertLess(abs(np.median(r) - 1.0), 0.03)      # km/h converted correctly
 
-    @unittest.skipUnless(os.path.isfile(os.path.join(RQ1, 'fusion_BA', 'noise_0', 'frames.pkl')),
-                         'RQ1 dumps missing')
+    @unittest.skipUnless(os.path.isfile(os.path.join(VISRECALL, 'fusion_BA', 'noise_0', 'frames.pkl')),
+                         'S0 dumps missing')
     def test_agents_match_dataset(self):
-        with open(os.path.join(RQ1, 'fusion_BA', 'noise_0', 'frames.pkl'), 'rb') as f:
+        with open(os.path.join(VISRECALL, 'fusion_BA', 'noise_0', 'frames.pkl'), 'rb') as f:
             run = pickle.load(f)
         want = {tuple(fr['key']): fr['cav_id_list'] for fr in run['frames']}
         for s in self.scen:
@@ -168,16 +168,16 @@ class TestSceneBuilder(unittest.TestCase):
 LABELS = os.path.join(ROOT, '..', 'results', 'idc', 'phase1', 'labels_test.pkl')
 
 
-@unittest.skipUnless(os.path.isfile(LABELS) and os.path.isdir(RQ1), 'labels or RQ1 dumps missing')
-class TestJoinRQ1(unittest.TestCase):
-    def test_recall_matches_rq1_analyzer(self):
-        from opencood.tools.idc.audit_from_rq1 import frame_hits
-        from opencood.tools.rq1.analyze_rq1 import per_object_table
+@unittest.skipUnless(os.path.isfile(LABELS) and os.path.isdir(VISRECALL), 'labels or S0 dumps missing')
+class TestJoinVisrecall(unittest.TestCase):
+    def test_recall_matches_visrecall_analyzer(self):
+        from opencood.tools.idc.audit_from_visrecall import frame_hits
+        from opencood.tools.visrecall.analyze_visrecall import per_object_table
         with open(LABELS, 'rb') as f:
             labels = pickle.load(f)['frames']
-        with open(os.path.join(RQ1, 'fusion_BA', 'noise_0.4', 'frames.pkl'), 'rb') as f:
+        with open(os.path.join(VISRECALL, 'fusion_BA', 'noise_0.4', 'frames.pkl'), 'rb') as f:
             run = pickle.load(f)
-        with open(os.path.join(RQ1, 'visibility_opv2v_test.pkl'), 'rb') as f:
+        with open(os.path.join(VISRECALL, 'visibility_opv2v_test.pkl'), 'rb') as f:
             vis = pickle.load(f)['frames']
         checked = 0
         for fr in run['frames']:
@@ -189,7 +189,7 @@ class TestJoinRQ1(unittest.TestCase):
             ours = [r['id'] in hits for r in labels[key]['objects'] if r['id'] in gt]
             one = dict(run, frames=[fr])
             rows, _ = per_object_table(one, vis, 'lidar', 3, 0.2, [0.7], False)
-            theirs = [h[0.7] for _, _, h in rows]      # analyze_rq1 drops the ego body itself
+            theirs = [h[0.7] for _, _, h in rows]      # analyze_visrecall drops the ego body itself
             self.assertEqual(sorted(ours), sorted(theirs), key)
             checked += 1
         self.assertGreater(checked, 0)

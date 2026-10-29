@@ -8,7 +8,7 @@ of every object (hazard, occluder, peer, background), so the gate can ask whethe
 staged hazards or something else.
 
 Usage:
-  python opencood/tools/rq1/compute_visibility.py --data_dir ../data/idc_bench/pilot_s \
+  python opencood/tools/visrecall/compute_visibility.py --data_dir ../data/idc_bench/pilot_s \
       --out ../results/idc_bench/E3/visibility_pilot_s.pkl
   python opencood/tools/idc_bench/label_bench.py --data_dir ../data/idc_bench/pilot_s \
       --vis ../results/idc_bench/E3/visibility_pilot_s.pkl --out_dir ../results/idc_bench/E3 --tag pilot_s

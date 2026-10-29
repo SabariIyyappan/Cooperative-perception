@@ -1,11 +1,30 @@
 # Research notes (private)
 
+## Studies
+
+Three studies, numbered in the order they were run. Code, results and reports use the same names.
+
+| Study | Question | Brief | Code | Results (outside git) | Report | Branch |
+|---|---|---|---|---|---|---|
+| **S0 `visrecall`** (formerly "RQ1") | Does robust fusion drop objects only one car sees, and does AP hide it? | (pre-v1) | `opencood/tools/visrecall/` | `../../results/visrecall/` | tool `README.md` + dashboard | `rq1-visibility-eval` (old name kept) |
+| **S1 `idc`** | Do irreplaceable decision-critical (IDC) objects exist in OPV2V? | `briefs/implementation_v1.md` | `opencood/tools/idc/` | `../../results/idc/` | `reports/REPORT_S1_idc_opv2v_gate.md` | `idc-gate` |
+| **S2 `idc_bench`** | A benchmark of staged occlusion conflicts with necessity labels and decision-level metrics | `briefs/implementation_v2.md` | `opencood/tools/idc_bench/` | `../../results/idc_bench/` | `reports/REPORT_S2_idc_bench_G1_pilot.md` | `idc-bench` |
+
+Status: S0 and S1 are closed. S2 has passed through gate G1 (pilot) and is waiting on the plan for its research
+questions RQ0–RQ4.
+
+**Naming note.** The v2 brief's research questions (RQ0 census … RQ4 fragility) belong to S2. The old visibility study
+was also called "RQ1" in the v1 brief, SETUP_NOTES and the dashboard. It is now **S0 / visrecall** everywhere except
+in the briefs, which are kept verbatim, and the git branch name.
+
+## Folders
+
 | Folder | Content |
 |---|---|
-| `briefs/` | implementation briefs (v1 IDC gate, v2 benchmark) and machine setup notes |
-| `reports/` | gate reports |
-| `results/` | small tables and figures copied from `../../results/` by `sync_results.sh` |
+| `briefs/` | implementation briefs (v1, v2, verbatim) and machine setup notes |
+| `plans/` | step-by-step plans (`PLAN_S2_upto_G1.md`) |
+| `reports/` | one report per study gate (`REPORT_<study>_*.md`) |
+| `results/` | small tables, figures and run scripts copied from `../../results/` by `sync_results.sh` |
 
-Code lives in `opencood/tools/rq1/`, `opencood/tools/idc/` and (v2) `opencood/tools/idc_bench/`.
-Large outputs (label pickles, dumps, generated scenes, datasets) are not tracked; run `./sync_results.sh` before
-committing results.
+Large outputs (label pickles, model dumps, generated scenes, datasets) are not tracked. Run `./sync_results.sh`
+before committing results.

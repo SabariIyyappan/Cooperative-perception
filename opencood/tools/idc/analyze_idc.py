@@ -34,7 +34,7 @@ from sklearn.metrics import roc_auc_score
 
 from opencood.tools.idc.heuristics import HEURISTICS
 from opencood.tools.idc.scene_builder import ScenarioData
-from opencood.tools.rq1.analyze_rq1 import bootstrap
+from opencood.tools.visrecall.analyze_visrecall import bootstrap
 
 E1_COUNTS = ('frames', 'failed_frames', 'objects', 'ego_visible', 'unavailable', 'sole_source', 'multi_source',
              'sole_source_noncav', 'multi_source_noncav', 'sole_plan_changing', 'sole_safety_critical', 'idc',

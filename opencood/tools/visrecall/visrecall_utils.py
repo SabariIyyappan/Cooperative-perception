@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Helpers for the RQ1 evaluation harness. Library code is left untouched; these
+Helpers for the S0 (visrecall) evaluation harness. Library code is left untouched; these
 functions mirror library behaviour but keep GT object identity.
 """
 

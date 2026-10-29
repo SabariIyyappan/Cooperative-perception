@@ -71,7 +71,7 @@ and points at coalign_precalc stage1_boxes.json), 2170 frames.
 The four values in AP030507.yaml are the pos_std sweep [0, 0.2, 0.4, 0.6] produced by
 `inference_w_noise.py`; our single run matches the second entry. Reproduction confirmed.
 
-## Notes for the RQ1 work
+## Notes for S0 (visrecall, formerly "RQ1")
 - `opencood/tools/inference_w_noise.py:71` holds `pos_std_list = [0, 0.2, 0.4, 0.6]` — extend to
   [0, 0.1, 0.2, 0.4, 0.8] for the planned sweep.
 - GT boxes: `base_postprocessor.generate_gt_bbx` (line 46) takes the union of each agent's
@@ -86,40 +86,40 @@ The four values in AP030507.yaml are the pos_std sweep [0, 0.2, 0.4, 0.6] produc
 - The Drive folder is named `..._woba_...` (without box align) but its config.yaml *does* include
   the box_align block. Box alignment is a non-learned inference-time module, so the same weights
   serve both the CoAlign and CoAlign-w/o-BA conditions.
-- Still needed for RQ1: No-Fusion and V2X-ViT OPV2V checkpoints (not in the CoAlign Drive folder;
+- Still needed for S0: No-Fusion and V2X-ViT OPV2V checkpoints (not in the CoAlign Drive folder;
   either train locally or source them separately).
 
-## RQ1 progress (2026-10-15) — plan: ~/.claude/plans/our-research-proposal-rq1-lively-bumblebee.md
+## S0 / visrecall progress (2026-10-15, then called "RQ1") — plan: ~/.claude/plans/our-research-proposal-rq1-lively-bumblebee.md
 Phase A = CoAlign weights in 3 modes (no training): `ego_only` (No Fusion), `fusion_noBA`
 (normal fusion), `fusion_BA` (CoAlign). Phase B (later): train standard No-Fusion + V2X-ViT
 (needs OPV2V train/validate download).
 
-New code (library untouched), `CoAlign/opencood/tools/rq1/`:
+New code (library untouched), `CoAlign/opencood/tools/visrecall/`:
 - `compute_visibility.py` — per object × agent: own-LiDAR points in box (ground margin 0.2 m;
   primary label) + geometric ray cast (10 rays to box, vehicle-box occluders; cross-check).
-  Full test split: ~7 min, 8 workers -> `results/rq1/visibility_opv2v_test.pkl`.
+  Full test split: ~7 min, 8 workers -> `results/visrecall/visibility_opv2v_test.pkl`.
   Finding: CAVs usually appear in peers' `vehicles` lists (are GT objects) -> `is_cav` flag.
-- `rq1_utils.py` — per-index seeding (noise reproducible regardless of workers), GT with ids
+- `visrecall_utils.py` — per-index seeding (noise reproducible regardless of workers), GT with ids
   (fixes the generate_gt_bbx id pitfall, asserted equal to library GT every frame),
   id-aware greedy matching (fills result_stat identically), ego-only batch slicing.
-- `run_rq1_sweep.py` — noise σ ∈ {0,0.1,0.2,0.4,0.8}, rot_std(°)=pos_std(m). ~8 min / 2170 frames (est.).
-- `analyze_rq1.py` — classes none / ego_only / peer_only / co_visible (τ=3 pts), recall @ score≥0.2,
+- `run_visrecall_sweep.py` — noise σ ∈ {0,0.1,0.2,0.4,0.8}, rot_std(°)=pos_std(m). ~8 min / 2170 frames (est.).
+- `analyze_visrecall.py` — classes none / ego_only / peer_only / co_visible (τ=3 pts), recall @ score≥0.2,
   scenario-bootstrap CIs, gap and BA−noBA deltas, lidar-vs-geom label agreement.
-- `plot_rq1.py` — recall-vs-noise per mode + AP row; BA−noBA delta figure.
+- `plot_visrecall.py` — recall-vs-noise per mode + AP row; BA−noBA delta figure.
 
 Verified (50 frames): two runs give identical noisy poses and predictions; ego_only slicing gives
 the same detections as max_cav=1 (score diff ≤0.03 from point shuffling); weighted class recall == overall recall.
 
 Run:
     conda activate coalign && cd CoAlign
-    python opencood/tools/rq1/compute_visibility.py --data_dir dataset/OPV2V/test --out ../results/rq1/visibility_opv2v_test.pkl
+    python opencood/tools/visrecall/compute_visibility.py --data_dir dataset/OPV2V/test --out ../results/visrecall/visibility_opv2v_test.pkl
     for m in fusion_BA fusion_noBA ego_only; do
-      python opencood/tools/rq1/run_rq1_sweep.py --model_dir opencood/logs/opv2v_coalign_woba_withnoise_2023_02_10_13_46_05 \
-        --mode $m --out_dir ../results/rq1; done
-    python opencood/tools/rq1/analyze_rq1.py --results_dir ../results/rq1 [--tau 1|3|10] [--label geom] [--exclude_cav]
-    python opencood/tools/rq1/plot_rq1.py --results_dir ../results/rq1 --suffix lidar_tau3 --iou 0.7
+      python opencood/tools/visrecall/run_visrecall_sweep.py --model_dir opencood/logs/opv2v_coalign_woba_withnoise_2023_02_10_13_46_05 \
+        --mode $m --out_dir ../results/visrecall; done
+    python opencood/tools/visrecall/analyze_visrecall.py --results_dir ../results/visrecall [--tau 1|3|10] [--label geom] [--exclude_cav]
+    python opencood/tools/visrecall/plot_visrecall.py --results_dir ../results/visrecall --suffix lidar_tau3 --iou 0.7
 
-### Phase A results (2026-10-15), results/rq1/
+### Phase A results (2026-10-15), results/visrecall/
 CoAlign AP70 vs authors' AP030507.yaml: σ=0 0.913 (0.913), 0.2 0.901 (0.900), 0.4 0.889 (0.889) -> harness reproduces.
 Recall @ IoU 0.7, τ=3, 2170 frames. GT split: co-visible 26.2k, ego-only 3.6k, peer-only 2.3k (7%), none 0.6k.
 | mode | σ | AP70 | co-visible | ego-only | peer-only |
@@ -137,7 +137,7 @@ Caveat: fusion_noBA is CoAlign's network minus BA, not an independently trained 
 
 ### Correction (2026-10-24): ego body in GT
 The library GT contains the ego's own body (peers list it in `vehicles`); 917 of the 2,276 peer-only objects
-above were the ego body. `analyze_rq1.py` now drops it by default (`--include_ego` = old numbers). Corrected
+above were the ego body. `analyze_visrecall.py` now drops it by default (`--include_ego` = old numbers). Corrected
 recall @ IoU 0.7, σ 0 / 0.8: peer-only noBA 0.655 / 0.097, BA 0.639 / 0.366; co-visible noBA 0.961 / 0.824,
 BA 0.960 / 0.903; peer-only = 1,359 objects (4.4 %). BA − noBA on peer-only: −0.015 at σ = 0, +0.06..+0.32
 at σ ≥ 0.1. The table above is the first-version (with-ego) result.

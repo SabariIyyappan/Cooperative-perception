@@ -28,10 +28,10 @@ import numpy as np
 import yaml
 
 from opencood.tools.idc.analyze_idc import events
-from opencood.tools.idc.audit_from_rq1 import ap_of, det_scene, frame_hits
+from opencood.tools.idc.audit_from_visrecall import ap_of, det_scene, frame_hits
 from opencood.tools.idc.planner_pdm import Planner, gt_observation
 from opencood.tools.idc_bench.bench_scene import BenchScenario
-from opencood.tools.rq1.analyze_rq1 import bootstrap, load_runs
+from opencood.tools.visrecall.analyze_visrecall import bootstrap, load_runs
 
 TTC_BINS = [(4, 3), (3, 2), (2, 1)]
 

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-IDC stage 7 (Phase 2, no new inference): join Level A labels with the RQ1
+IDC stage 7 (Phase 2, no new inference): join Level A labels with the S0 (visrecall)
 per-frame dumps.
 
 E6  per mode and pose-noise level, at IoU 0.5 / 0.7: AP and recall (score >=
@@ -18,8 +18,8 @@ IDC instances whose object is absent from a dump's gt_ids (outside gt_range)
 are dropped and counted.
 
 Usage:
-  python opencood/tools/idc/audit_from_rq1.py --labels ../results/idc/phase1/labels_test.pkl \
-      --rq1 ../results/rq1 --data_dir dataset/OPV2V/test --out_dir ../results/idc/phase2
+  python opencood/tools/idc/audit_from_visrecall.py --labels ../results/idc/phase1/labels_test.pkl \
+      --visrecall_dir ../results/visrecall --data_dir dataset/OPV2V/test --out_dir ../results/idc/phase2
 """
 
 import argparse
@@ -34,7 +34,7 @@ import numpy as np
 
 from opencood.tools.idc.planner_pdm import Planner, gt_observation
 from opencood.tools.idc.scene_builder import ScenarioData
-from opencood.tools.rq1.analyze_rq1 import bootstrap, load_runs
+from opencood.tools.visrecall.analyze_visrecall import bootstrap, load_runs
 from opencood.utils.box_utils import corner_to_center
 from opencood.utils.eval_utils import calculate_ap
 from opencood.utils.transformation_utils import x_to_world
@@ -114,7 +114,7 @@ def ap_of(stats, scens, iou):
 
 # ------------------------------------------------------------------ E7
 def det_scene(scene, fr, iou, score_thresh, bsm):
-    """Replace the scene's objects with detections of one RQ1 frame (world BEV)."""
+    """Replace the scene's objects with detections of one S0 (visrecall) frame (world BEV)."""
     T = x_to_world(fr['lidar_pose_clean'][0])
     keep = fr['pred_score'] >= score_thresh if len(fr['pred_score']) else np.zeros(0, dtype=bool)
     corners = fr['pred_corners'][keep] if len(fr['pred_score']) else np.zeros((0, 8, 3))
@@ -197,7 +197,7 @@ def e7_scenario(job):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--labels', required=True)
-    ap.add_argument('--rq1', required=True)
+    ap.add_argument('--visrecall_dir', required=True)
     ap.add_argument('--data_dir', required=True)
     ap.add_argument('--out_dir', required=True)
     ap.add_argument('--ious', type=float, nargs='+', default=[0.5, 0.7])
@@ -214,7 +214,7 @@ def main():
     args.exclude_cav = args.exclude_cav or cfg.get('exclude_agent_bodies', False)
     n_boot = args.n_boot or cfg['bootstrap_reps']
     score_thresh = cfg['score_thresh']
-    runs = load_runs(args.rq1)
+    runs = load_runs(args.visrecall_dir)
     os.makedirs(args.out_dir, exist_ok=True)
     rng = np.random.default_rng(cfg['seed'])
     tag = '_nocav' if args.exclude_cav and not cfg.get('exclude_agent_bodies', False) else ''

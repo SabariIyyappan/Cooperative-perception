@@ -2,7 +2,7 @@
 # Pre-registered single-knob robustness variants (DECISIONS.md section 0) + one "all relaxed" run.
 source ~/miniconda3/etc/profile.d/conda.sh && conda activate coalign
 cd /home/wencen/cav_research/CoAlign
-L="python opencood/tools/idc/label_idc.py --data_dir dataset/OPV2V/test --vis ../results/rq1/visibility_opv2v_test.pkl --out_dir ../results/idc/phase1 --split test --workers 8"
+L="python opencood/tools/idc/label_idc.py --data_dir dataset/OPV2V/test --vis ../results/visrecall/visibility_opv2v_test.pkl --out_dir ../results/idc/phase1 --split test --workers 8"
 $L --override vis_tau=1 --suffix _tau1
 $L --override vis_tau=10 --suffix _tau10
 $L --override vis_label=geom --suffix _geom

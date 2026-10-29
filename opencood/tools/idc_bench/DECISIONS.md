@@ -132,7 +132,7 @@ tuning is decided from the clean G1 result.
 ## 7. Clean E3 pilot: two findings in the detection stage (2026-10-25)
 
 - **Ego self-detection.** The library GT includes the ego's own body (peers list it), and fusion detects it
-  (1,725 of 1,821 S2 benign frames). `audit_from_rq1.det_scene` turned that detection into a static obstacle on
+  (1,725 of 1,821 S2 benign frames). `audit_from_visrecall.det_scene` turned that detection into a static obstacle on
   the ego, which corrupted detection-driven plans (decision agreement 8–20 % for fusion vs 72–82 % ego-only).
   Fixed: detections matched to the ego id, or unmatched ones centred inside the ego, are dropped. This also fixes
   v1 E7 on OPV2V, which is re-run.

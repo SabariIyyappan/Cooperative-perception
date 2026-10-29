@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-RQ1 figures from analyze_rq1.py outputs.
+S0 (visrecall) figures from analyze_visrecall.py outputs.
 
-fig_rq1_recall_<suffix>_iou<iou>.{png,pdf}
+fig_visrecall_recall_<suffix>_iou<iou>.{png,pdf}
     top row: recall vs pose noise per visibility class, one panel per mode
     bottom row: overall AP at the same IoU (own axis, never a dual axis)
-fig_rq1_ba_delta_<suffix>_iou<iou>.{png,pdf}
+fig_visrecall_ba_delta_<suffix>_iou<iou>.{png,pdf}
     fusion_BA - fusion_noBA recall per class vs pose noise, with 95% CI
 
 Usage:
-  python opencood/tools/rq1/plot_rq1.py --results_dir ../results/rq1 --suffix lidar_tau3
+  python opencood/tools/visrecall/plot_visrecall.py --results_dir ../results/visrecall --suffix lidar_tau3
 """
 
 import argparse
@@ -108,7 +108,7 @@ def main():
                bbox_to_anchor=(0.5, 1.0))
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     for ext in ('png', 'pdf'):
-        fig.savefig(os.path.join(rd, f'fig_rq1_recall_{args.suffix}_iou{iou:g}.{ext}'),
+        fig.savefig(os.path.join(rd, f'fig_visrecall_recall_{args.suffix}_iou{iou:g}.{ext}'),
                     dpi=200, facecolor=SURFACE)
     plt.close(fig)
 
@@ -136,7 +136,7 @@ def main():
         ax.legend(frameon=False, fontsize=8, loc='upper left')
         fig.tight_layout()
         for ext in ('png', 'pdf'):
-            fig.savefig(os.path.join(rd, f'fig_rq1_ba_delta_{args.suffix}_iou{iou:g}.{ext}'),
+            fig.savefig(os.path.join(rd, f'fig_visrecall_ba_delta_{args.suffix}_iou{iou:g}.{ext}'),
                         dpi=200, facecolor=SURFACE)
         plt.close(fig)
     print('figures written to', rd)

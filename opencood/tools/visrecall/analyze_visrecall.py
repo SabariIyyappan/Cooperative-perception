@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-RQ1 analysis: recall by visibility class vs. pose noise, from the dumps of
-run_rq1_sweep.py and the labels of compute_visibility.py. No inference here.
+S0 (visrecall) analysis: recall by visibility class vs. pose noise, from the dumps of
+run_visrecall_sweep.py and the labels of compute_visibility.py. No inference here.
 
 Visibility of GT object o in a frame, over the agents actually used in that
 frame (cav_id_list, ego first):
@@ -26,7 +26,7 @@ Outputs in <results_dir>:
   label_agreement_tau<tau>.txt   lidar vs geometric label confusion
 
 Usage:
-  python opencood/tools/rq1/analyze_rq1.py --results_dir ../results/rq1
+  python opencood/tools/visrecall/analyze_visrecall.py --results_dir ../results/visrecall
 """
 
 import argparse

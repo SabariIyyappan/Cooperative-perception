@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-RQ1 pose-noise sweep with per-object matching dumps.
+S0 (visrecall) pose-noise sweep with per-object matching dumps.
 
 Modes (all with the same CoAlign weights):
   ego_only     intermediate batch reduced to the ego's features (No Fusion);
@@ -14,9 +14,9 @@ per sample index so every mode sees identical noisy poses.
 Output: <out_dir>/<mode>/noise_<std>/{frames.pkl, eval_<...>.yaml}
 
 Usage:
-  python opencood/tools/rq1/run_rq1_sweep.py \
+  python opencood/tools/visrecall/run_visrecall_sweep.py \
       --model_dir opencood/logs/opv2v_coalign_woba_withnoise_2023_02_10_13_46_05 \
-      --mode fusion_BA --noise 0 0.1 0.2 0.4 0.8 --out_dir ../results/rq1
+      --mode fusion_BA --noise 0 0.1 0.2 0.4 0.8 --out_dir ../results/visrecall
 """
 
 import argparse
@@ -33,7 +33,7 @@ from torch.utils.data import DataLoader, Subset
 import opencood.hypes_yaml.yaml_utils as yaml_utils
 from opencood.data_utils.datasets import build_dataset
 from opencood.tools import inference_utils, train_utils
-from opencood.tools.rq1 import rq1_utils
+from opencood.tools.visrecall import visrecall_utils
 from opencood.utils import eval_utils
 
 torch.multiprocessing.set_sharing_strategy('file_system')
@@ -88,7 +88,7 @@ def main():
     for std in opt.noise:
         hypes = build_hypes(opt, std)
         dataset = build_dataset(hypes, visualize=False, train=False)
-        rq1_utils.seed_dataset_per_index(dataset, opt.seed)
+        visrecall_utils.seed_dataset_per_index(dataset, opt.seed)
         indices = list(range(len(dataset)))
         if opt.max_frames:
             indices = indices[:opt.max_frames]
@@ -109,18 +109,18 @@ def main():
             with torch.no_grad():
                 batch_data = train_utils.to_device(batch_data, device)
                 if opt.mode == 'ego_only':
-                    rq1_utils.keep_ego_only(batch_data)
+                    visrecall_utils.keep_ego_only(batch_data)
                 infer = inference_utils.inference_intermediate_fusion(
                     batch_data, model, dataset)
 
             pred, score, gt = (infer['pred_box_tensor'], infer['pred_score'],
                                infer['gt_box_tensor'])
-            gt_ids_boxes, gt_ids = rq1_utils.gt_with_ids(batch_data, dataset.post_processor)
+            gt_ids_boxes, gt_ids = visrecall_utils.gt_with_ids(batch_data, dataset.post_processor)
             assert gt_ids_boxes.shape == gt.shape and \
                 torch.allclose(gt_ids_boxes.float(), gt.float(), atol=1e-4), \
                 f'GT/id misalignment at frame {i}'
 
-            matches = {iou: rq1_utils.match_with_ids(pred, score, gt, gt_ids,
+            matches = {iou: visrecall_utils.match_with_ids(pred, score, gt, gt_ids,
                                                      result_stat, iou)
                        for iou in IOUS}
 
@@ -128,7 +128,7 @@ def main():
             idx = int(ego['sample_idx'])
             frames.append({
                 'idx': idx,
-                'key': rq1_utils.frame_key(dataset, idx),
+                'key': visrecall_utils.frame_key(dataset, idx),
                 'cav_id_list': list(ego['cav_id_list']),
                 'gt_ids': np.asarray(gt_ids, dtype=np.int64),
                 'gt_corners': gt.cpu().numpy().astype(np.float32),

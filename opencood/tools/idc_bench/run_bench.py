@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-Model inference over OPV2V-format data outside dataset/OPV2V (generated scenes, pilots), with the RQ1
+Model inference over OPV2V-format data outside dataset/OPV2V (generated scenes, pilots), with the S0 (visrecall)
 sweep's seeding, id-aware matching and dump format (frames.pkl per mode and noise level).
 
-It reuses opencood/tools/rq1/run_rq1_sweep.py unchanged except for build_hypes, which here points the
+It reuses opencood/tools/visrecall/run_visrecall_sweep.py unchanged except for build_hypes, which here points the
 test split at --data_dir. CoAlign's box alignment needs precomputed stage-1 boxes for that data
 (--stage1_json); without them only ego_only and fusion_noBA run.
 
@@ -18,7 +18,7 @@ import sys
 from collections import OrderedDict
 
 from opencood.hypes_yaml import yaml_utils
-from opencood.tools.rq1 import run_rq1_sweep
+from opencood.tools.visrecall import run_visrecall_sweep
 
 
 def _pop_arg(name):
@@ -55,7 +55,7 @@ def main():
 
     # frames where no agent's LiDAR hits any vehicle have an empty GT list, which the library's
     # generate_gt_bbx cannot handle: skip them in collate (the sweep loop skips None batches)
-    orig_build = run_rq1_sweep.build_dataset
+    orig_build = run_visrecall_sweep.build_dataset
 
     def build_dataset(*a, **k):
         ds = orig_build(*a, **k)
@@ -72,9 +72,9 @@ def main():
         ds.collate_batch_test = safe_collate
         return ds
 
-    run_rq1_sweep.build_hypes = build_hypes
-    run_rq1_sweep.build_dataset = build_dataset
-    run_rq1_sweep.main()
+    run_visrecall_sweep.build_hypes = build_hypes
+    run_visrecall_sweep.build_dataset = build_dataset
+    run_visrecall_sweep.main()
 
 
 if __name__ == '__main__':

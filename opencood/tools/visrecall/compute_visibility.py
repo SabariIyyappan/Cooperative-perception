@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-RQ1: per-object, per-agent visibility labels for OPV2V.
+S0 (visrecall): per-object, per-agent visibility labels for OPV2V.
 
 For every frame and every GT object (union of all cavs' `vehicles`), and for
 every cav k in the scenario:
@@ -22,8 +22,8 @@ Output (pickle):
              'vis': {cav_id(str): (n_pts, ray_free_frac, tuple(occluders))}}}}}}
 
 Usage:
-  python opencood/tools/rq1/compute_visibility.py \
-      --data_dir dataset/OPV2V/test --out ../results/rq1/visibility_opv2v_test.pkl
+  python opencood/tools/visrecall/compute_visibility.py \
+      --data_dir dataset/OPV2V/test --out ../results/visrecall/visibility_opv2v_test.pkl
 """
 
 import argparse

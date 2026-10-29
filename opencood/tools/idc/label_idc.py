@@ -27,7 +27,7 @@ Output in --out_dir:
 
 Usage:
   python opencood/tools/idc/label_idc.py --data_dir dataset/OPV2V/test \
-      --vis ../results/rq1/visibility_opv2v_test.pkl --out_dir ../results/idc/phase1 --split test
+      --vis ../results/visrecall/visibility_opv2v_test.pkl --out_dir ../results/idc/phase1 --split test
   # sweep: --override horizon_s=2.0 --suffix _h2
 """
 
@@ -49,7 +49,7 @@ import yaml
 from opencood.tools.idc.heuristics import HEURISTICS, heuristic_scores
 from opencood.tools.idc.planner_pdm import Planner, gt_observation
 from opencood.tools.idc.scene_builder import ScenarioData, cav_order, load_cfg
-from opencood.tools.rq1.analyze_rq1 import visible_set
+from opencood.tools.visrecall.analyze_visrecall import visible_set
 
 PLANNER_VERSION = 'pdm-closed-reimpl-v1'
 

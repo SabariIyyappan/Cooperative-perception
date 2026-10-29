@@ -18,7 +18,7 @@ done
 echo GENERATION_DONE $(ls $D | wc -l)
 source ~/miniconda3/etc/profile.d/conda.sh && conda activate coalign
 python opencood/tools/idc_bench/validate_scenes.py --data_dir $D --out_dir $O > $O/log_validate.txt 2>&1
-python opencood/tools/rq1/compute_visibility.py --data_dir $D --out $O/visibility_pilot_s.pkl --workers 8 > $O/log_vis.txt 2>&1
+python opencood/tools/visrecall/compute_visibility.py --data_dir $D --out $O/visibility_pilot_s.pkl --workers 8 > $O/log_vis.txt 2>&1
 python opencood/tools/idc_bench/label_bench.py --data_dir $D --vis $O/visibility_pilot_s.pkl --out_dir $O --tag pilot_s --workers 8 > $O/log_label.txt 2>&1
 for m in fusion_noBA ego_only; do
   python opencood/tools/idc_bench/run_bench.py --data_dir $D --model_dir opencood/logs/opv2v_coalign_woba_withnoise_2023_02_10_13_46_05 \
