@@ -46,14 +46,17 @@ class BenchScenario(ScenarioData):
 
     def reference_path(self, ti, v0):
         """Planned route from the ego's current position onward (straight extension if needed)."""
-        cfg = self.cfg
         ei = self.id_index[int(self.cav_ids[0])]
-        pos = self.box[ei, ti, :2]
+        return self.reference_path_from(self.box[ei, ti, :2], v0, self.box[ei, ti, 3])
+
+    def reference_path_from(self, pos, v0, half_length):
+        """Planned route from position pos onward (used by the closed-loop replay for the simulated ego)."""
+        cfg = self.cfg
         k = int(np.argmin(np.linalg.norm(self.route_xy - pos[None], axis=1)))
         xy = np.vstack([pos[None], self.route_xy[k + 1:]])
         seg = np.linalg.norm(np.diff(xy, axis=0), axis=1)
         length = float(seg.sum())
-        need = max(self.speed_limit, v0) * cfg['proposal_horizon_s'] + cfg['path_min_extra_m'] + self.box[ei, ti, 3]
+        need = max(self.speed_limit, v0) * cfg['proposal_horizon_s'] + cfg['path_min_extra_m'] + half_length
         extended = length < need
         if extended:
             d = xy[-1] - xy[-2]

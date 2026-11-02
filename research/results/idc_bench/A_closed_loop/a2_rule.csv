@@ -1,0 +1,7 @@
+subset,setting,scenes,crash_ego_only,crash_full,crash_oracle,diff,diff_lo,diff_hi,benefit_real
+all,primary,19,0,0,0,0.0,0.0,0.0,False
+all,eb6,19,0,0,0,0.0,0.0,0.0,False
+all,eb8,19,0,0,0,0.0,0.0,0.0,False
+valid_only,primary,18,0,0,0,0.0,0.0,0.0,False
+valid_only,eb6,18,0,0,0,0.0,0.0,0.0,False
+valid_only,eb8,18,0,0,0,0.0,0.0,0.0,False

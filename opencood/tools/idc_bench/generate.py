@@ -162,7 +162,7 @@ def _neighbour(wp, side):
 
 def build_junction_layout(world, rng, spec, P, t_conf, twin):
     """S1 / S2: returns dict of role specs (routes, kinematics) or None if the layout is infeasible."""
-    from scenarios import junction_pairs, make_route, walk
+    from scenarios import Route, junction_pairs, make_route, walk
     cands = junction_pairs(world.get_map(), spec['layout'])
     if not cands:
         return None
@@ -192,7 +192,8 @@ def build_junction_layout(world, rng, spec, P, t_conf, twin):
         nb = _neighbour(prev[0], side) if prev else None
         if nb is not None:
             occ_route = make_route((nb, nb), before=0.0, after=1.0)
-            roles['occluder'] = dict(route=occ_route, s0=0.0, v=0.0, bp=rng.choice(OCCLUDER_BPS))
+            roles['occluder'] = dict(route=occ_route, s0=0.0, v=0.0,
+                                     bp=rng.choice(spec.get('occluder_bps', OCCLUDER_BPS)))
     # peers, sampled from traffic positions
     peers = []
     for k in range(P['n_peers']):
@@ -203,6 +204,19 @@ def build_junction_layout(world, rng, spec, P, t_conf, twin):
         elif mode == 'behind_hazard':
             peers.append(dict(mode=mode, route=haz_route, s0=sh0 - gap, v=vh,
                               s_stop=(sh_entry - P['benign_stop_before_m'] - gap) if twin else None))
+        elif mode == 'cross_far':
+            # tuning round (DECISIONS 10): moving car on the hazard's road from the far side of the junction,
+            # stopping at the line; its lane is the opposite lane of the hazard's exit road
+            opp = b[1].get_left_lane()
+            if opp is None or opp.lane_id * b[1].lane_id > 0 or opp.lane_type != carla.LaneType.Driving:
+                continue
+            back = walk(opp, gap + 30.0, forward=False)
+            if len(back) < 2:
+                continue
+            r = Route([w.transform for w in back])
+            s_line, _ = r.project([opp.transform.location.x, opp.transform.location.y])
+            peers.append(dict(mode=mode, route=r, s0=max(s_line - gap - vh * t_conf * 0.5, 0.0),
+                              v=vh * rng.uniform(0.6, 1.0), s_stop=s_line - 2.0))
         else:                                              # waiting at another approach of the junction
             def approach(c):
                 pr = c[0].previous(2.0)
@@ -250,11 +264,20 @@ def build_highway_layout(world, rng, spec, P, t_conf, twin):
     if se0 < 0:
         return None
     ego_len = 4.9
-    truck_c0 = se0 + ego_len / 2 + P['truck_gap_m'] + 4.0
-    # hazard: same route with lateral offset; starts alongside the truck; lane change ends at t_conf
     t_lc = P['lane_change_s']
     t_c0 = t_conf - t_lc / 2                    # lane change starts here; centre crosses the boundary at t_conf
-    sh0 = truck_c0 + P['hazard_offset_m']
+    if spec.get('geometry', 'lead_truck') == 'adjacent_truck':
+        # tuning round (DECISIONS 10): at the conflict time the truck drives in the adjacent lane slightly ahead
+        # of the ego, between the ego and the hazard, and the hazard drives just ahead of the truck in that lane
+        # and cuts into the ego's lane. Truck and hazard share the hazard's speed (no rear-end between them); the
+        # faster ego approaches from behind with the hazard hidden by the truck.
+        truck_c0 = se0 + (ve - vh) * t_conf + P['truck_ahead_m']
+        sh0 = truck_c0 + 4.0 + P['hazard_gap_m'] + ego_len / 2
+        truck_v = vh
+    else:
+        truck_c0 = se0 + ego_len / 2 + P['truck_gap_m'] + 4.0
+        sh0 = truck_c0 + P['hazard_offset_m']
+        truck_v = ve
     def lateral(t, lat=lat, t_c0=t_c0, t_lc=t_lc, twin=twin):
         if twin or t <= t_c0:
             return lat
@@ -262,7 +285,8 @@ def build_highway_layout(world, rng, spec, P, t_conf, twin):
         return lat * (1 - (3 * f ** 2 - 2 * f ** 3))
     roles = {
         'ego': dict(route=ego_route, s0=se0, v=ve, bp=CAV_BP, cav=True),
-        'occluder': dict(route=ego_route, s0=truck_c0, v=ve, bp='vehicle.carlamotors.carlacola'),
+        'occluder': dict(route=ego_route, s0=truck_c0, v=truck_v, bp='vehicle.carlamotors.carlacola',
+                         lateral=(lambda t, lat=lat: lat) if spec.get('geometry') == 'adjacent_truck' else None),
         'hazard': dict(route=ego_route, s0=sh0, v=vh, pool=True, lateral=lateral),
     }
     peers = []
@@ -291,7 +315,8 @@ def run_scenario(args):
     for twin in ((False, True) if args.twin else (False,)):
         rng = random.Random(args.seed)
         town = rng.choice(spec['towns'])
-        P = sample_params(rng, {k: v for k, v in spec.items() if k not in ('type', 'layout', 'towns', 'peer_modes')})
+        P = sample_params(rng, {k: v for k, v in spec.items() if k not in ('type', 'layout', 'towns', 'peer_modes', 'geometry',
+                                                                   'occluder_bps')})
         P.update({'benign_stop_before_m': bench['benign_stop_before_m']})
         client, world = connect(args.host, args.port, town)
         name = '%s_seed%04d%s' % (spec['type'], args.seed, '_benign' if twin else '')
@@ -409,7 +434,8 @@ def main():
     p.add_argument('--seconds', type=float, default=15.0)
     p.add_argument('--out_root', required=True)
     s = sub.add_parser('scenario')
-    s.add_argument('--type', required=True, choices=['s1_left_turn', 's2_crossing', 's5_cut_in'])
+    spec_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scenarios')
+    s.add_argument('--type', required=True, choices=sorted(f[:-5] for f in os.listdir(spec_dir) if f.endswith('.yaml')))
     s.add_argument('--seed', type=int, default=1)
     s.add_argument('--twin', action='store_true', help='also record the benign twin')
     s.add_argument('--out_root', required=True)

@@ -1,0 +1,12 @@
+# Two-speed S2 round (DECISIONS 12): copy of s2_crossing.yaml with the pilot speeds
+# S2 straight crossing paths at a junction (NHTSA: straight crossing paths)
+type: s2_crossing_slow
+layout: crossing
+towns: [Town03, Town05, Town04, Town10HD]
+ego_speed: [6.0, 11.0]        # pilot speeds (DECISIONS 12); otherwise identical to the tuned spec
+hazard_speed: [6.0, 12.0]
+offset_s: [-1.5, 1.5]
+occluder_prob: 0.8             # parked truck/van next to the hazard's lane near the junction
+n_peers: [1, 4]
+peer_modes: [follow_ego, behind_hazard, queue, cross_far]   # cross_far added in the tuning round
+n_background: [5, 20]

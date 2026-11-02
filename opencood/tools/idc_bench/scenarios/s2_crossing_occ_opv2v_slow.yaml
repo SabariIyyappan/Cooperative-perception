@@ -1,0 +1,14 @@
+# Two-speed S2 round (DECISIONS 12): copy of s2_crossing_occ_opv2v.yaml with the pilot speeds
+# S2 variant (tuning round, DECISIONS 10): occluders are large cars from the OPV2V vehicle set instead of trucks/vans,
+# separating occlusion from out-of-distribution occluder classes
+type: s2_crossing_occ_opv2v_slow
+layout: crossing
+towns: [Town03, Town05, Town04, Town10HD]
+ego_speed: [6.0, 11.0]        # pilot speeds (DECISIONS 12); otherwise identical to the tuned spec
+hazard_speed: [6.0, 12.0]
+offset_s: [-1.5, 1.5]
+occluder_prob: 0.8             # parked large car next to the hazard's lane near the junction
+occluder_bps: [vehicle.nissan.patrol, vehicle.jeep.wrangler_rubicon]
+n_peers: [1, 4]
+peer_modes: [follow_ego, behind_hazard, queue, cross_far]   # cross_far added in the tuning round
+n_background: [5, 20]

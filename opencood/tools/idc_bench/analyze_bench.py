@@ -15,6 +15,7 @@ Intervals are 95 % bootstrap over scenes.
 Usage:
   python opencood/tools/idc_bench/analyze_bench.py --labels ../results/idc_bench/E3/labels_pilot_s.pkl \
       --dumps ../results/idc_bench/E3/dumps --data_dir ../data/idc_bench/pilot_s --out_dir ../results/idc_bench/E3
+  # sensitivity: --exclude_invalid ../results/idc_bench/E3/validation.csv --out_dir ../results/idc_bench/E3_valid_only
 """
 
 import argparse
@@ -254,9 +255,17 @@ def main():
     ap.add_argument('--out_dir', required=True)
     ap.add_argument('--n_boot', type=int, default=1000)
     ap.add_argument('--workers', type=int, default=8)
+    ap.add_argument('--exclude_invalid', default=None,
+                    help='validate_scenes.py validation.csv: drop scenes that fail validation (sensitivity check)')
     args = ap.parse_args()
     with open(args.labels, 'rb') as f:
         L = pickle.load(f)
+    if args.exclude_invalid:
+        with open(args.exclude_invalid) as f:
+            bad = {r['scene'] for r in csv.DictReader(f) if r['pass'] != 'True'}
+        L['frames'] = {k: v for k, v in L['frames'].items() if k[0] not in bad}
+        L['meta']['scenes'] = {k: v for k, v in L['meta']['scenes'].items() if k not in bad}
+        print(f'excluded {len(bad)} scenes failing validation: {sorted(bad)}')
     bench = yaml.safe_load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bench_config.yaml')))
     rng = np.random.default_rng(L['meta']['cfg']['seed'])
     os.makedirs(args.out_dir, exist_ok=True)

@@ -1,0 +1,15 @@
+model,scene,id,lead_s,early
+coalign_ego_only,s2_crossing_seed0002,484,4.4,True
+coalign_ego_only,s2_crossing_seed0008,2181,4.7,True
+coalign_ego_only,s2_crossing_seed0012,3357,4.4,True
+coalign_ego_only,s2_crossing_seed0014,3782,2.9000000000000004,True
+coalign_ego_only,s2_crossing_seed0016,4378,3.1,True
+coalign_ego_only,s2_crossing_seed0018,4917,3.5,True
+coalign_ego_only,s2_crossing_seed0019,5318,1.6,False
+coalign_fusion_noBA,s2_crossing_seed0002,484,4.9,True
+coalign_fusion_noBA,s2_crossing_seed0008,2181,4.800000000000001,True
+coalign_fusion_noBA,s2_crossing_seed0012,3357,4.5,True
+coalign_fusion_noBA,s2_crossing_seed0014,3782,3.4000000000000004,True
+coalign_fusion_noBA,s2_crossing_seed0016,4378,4.1000000000000005,True
+coalign_fusion_noBA,s2_crossing_seed0018,4917,4.800000000000001,True
+coalign_fusion_noBA,s2_crossing_seed0019,5318,1.6,False

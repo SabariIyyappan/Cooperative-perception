@@ -3,9 +3,10 @@ type: s5_cut_in
 layout: highway
 towns: [Town04]
 ego_speed: [15.0, 25.0]
-truck_gap_m: [15.0, 30.0]      # ego front to truck rear
+geometry: adjacent_truck       # tuning round (DECISIONS 10); pilot: lead truck in the ego's lane
+truck_ahead_m: [0.0, 8.0]      # truck centre ahead of the ego centre, in the adjacent lane
+hazard_gap_m: [2.0, 8.0]       # hazard rear ahead of the truck front, same lane
 hazard_slower_mps: [2.0, 6.0]  # hazard speed = ego speed minus this
-hazard_offset_m: [-3.0, 5.0]   # hazard centre relative to truck centre along the road
 lane_change_s: [2.0, 3.5]
 n_peers: [1, 4]
 peer_modes: [follow_ego, adjacent_behind, ahead]

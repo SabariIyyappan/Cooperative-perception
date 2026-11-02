@@ -1,0 +1,176 @@
+s1_left_turn_seed0004: 155s
+s1_left_turn_seed0004_benign: 157s
+s1_left_turn_seed0003_benign: 176s
+s1_left_turn_seed0003: 178s
+s1_left_turn_seed0002_benign: 263s
+s1_left_turn_seed0002: 275s
+s1_left_turn_seed0001: 358s
+s1_left_turn_seed0001_benign: 384s
+s1_left_turn_seed0006_benign: 303s
+s1_left_turn_seed0005: 329s
+s1_left_turn_seed0006: 312s
+s1_left_turn_seed0005_benign: 331s
+s1_left_turn_seed0008: 156s
+s1_left_turn_seed0008_benign: 157s
+s1_left_turn_seed0007: 317s
+s1_left_turn_seed0007_benign: 340s
+s1_left_turn_seed0012: 194s
+s1_left_turn_seed0010_benign: 288s
+s1_left_turn_seed0010: 294s
+s1_left_turn_seed0009: 310s
+s1_left_turn_seed0012_benign: 181s
+s1_left_turn_seed0009_benign: 321s
+s1_left_turn_seed0011: 293s
+s1_left_turn_seed0011_benign: 290s
+s1_left_turn_seed0015: 92s
+s1_left_turn_seed0015_benign: 86s
+s1_left_turn_seed0013_benign: 147s
+s1_left_turn_seed0013: 152s
+s1_left_turn_seed0014_benign: 153s
+s1_left_turn_seed0014: 170s
+s1_left_turn_seed0016: 187s
+s1_left_turn_seed0016_benign: 181s
+s1_left_turn_seed0017_benign: 123s
+s1_left_turn_seed0017: 132s
+s1_left_turn_seed0020: 110s
+s1_left_turn_seed0019: 159s
+s1_left_turn_seed0018: 183s
+s1_left_turn_seed0018_benign: 181s
+s1_left_turn_seed0019_benign: 159s
+s1_left_turn_seed0020_benign: 104s
+s2_crossing_seed0001: 187s
+s2_crossing_seed0004_benign: 97s
+s2_crossing_seed0001_benign: 196s
+s2_crossing_seed0004: 108s
+s2_crossing_seed0003: 122s
+s2_crossing_seed0003_benign: 123s
+s2_crossing_seed0002_benign: 129s
+s2_crossing_seed0002: 145s
+s2_crossing_seed0008: 93s
+s2_crossing_seed0008_benign: 91s
+s2_crossing_seed0006_benign: 178s
+s2_crossing_seed0007: 176s
+s2_crossing_seed0006: 191s
+s2_crossing_seed0005_benign: 197s
+s2_crossing_seed0005: 209s
+s2_crossing_seed0007_benign: 199s
+s2_crossing_seed0009_benign: 172s
+s2_crossing_seed0009: 187s
+s2_crossing_seed0012_benign: 92s
+s2_crossing_seed0012: 112s
+s2_crossing_seed0010: 156s
+s2_crossing_seed0010_benign: 150s
+s2_crossing_seed0011: 171s
+s2_crossing_seed0011_benign: 176s
+s2_crossing_seed0015_benign: 67s
+s2_crossing_seed0015: 79s
+s2_crossing_seed0014: 171s
+s2_crossing_seed0014_benign: 179s
+s2_crossing_seed0017: 149s
+s2_crossing_seed0017_benign: 143s
+s2_crossing_seed0016_benign: 198s
+s2_crossing_seed0016: 203s
+s2_crossing_seed0018_benign: 211s
+s2_crossing_seed0018: 223s
+s2_crossing_seed0020: 119s
+s2_crossing_seed0020_benign: 146s
+s2_crossing_seed0019: 205s
+s2_crossing_seed0019_benign: 255s
+s5_cut_in_seed0002_benign: 495s
+s5_cut_in_seed0002: 529s
+s5_cut_in_seed0004: 461s
+s5_cut_in_seed0004_benign: 449s
+s5_cut_in_seed0001: 1020s
+s5_cut_in_seed0001_benign: 1033s
+s5_cut_in_seed0003_benign: 1073s
+s5_cut_in_seed0003: 1234s
+s5_cut_in_seed0007: 828s
+s5_cut_in_seed0007_benign: 820s
+s5_cut_in_seed0005: 1118s
+s5_cut_in_seed0005_benign: 1109s
+s5_cut_in_seed0009: 606s
+s5_cut_in_seed0010: 493s
+s5_cut_in_seed0009_benign: 627s
+s5_cut_in_seed0008: 941s
+s5_cut_in_seed0008_benign: 940s
+s5_cut_in_seed0010_benign: 558s
+s5_cut_in_seed0011: 760s
+s5_cut_in_seed0011_benign: 780s
+s5_cut_in_seed0014: 611s
+s5_cut_in_seed0013: 682s
+s5_cut_in_seed0012: 846s
+s5_cut_in_seed0013_benign: 687s
+s5_cut_in_seed0014_benign: 642s
+s5_cut_in_seed0012_benign: 793s
+s5_cut_in_seed0015: 784s
+s5_cut_in_seed0015_benign: 788s
+s5_cut_in_seed0017_benign: 685s
+s5_cut_in_seed0017: 687s
+s5_cut_in_seed0016: 767s
+s5_cut_in_seed0016_benign: 773s
+s5_cut_in_seed0018: 906s
+s5_cut_in_seed0020_benign: 294s
+s5_cut_in_seed0018_benign: 917s
+s5_cut_in_seed0020: 307s
+s5_cut_in_seed0019: 519s
+s5_cut_in_seed0019_benign: 477s
+{'type': 's1_left_turn', 'kind': 'benign', 'setting': 'eb6', 'mode': 'ego_only', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 2, 'overlap_from_behind': 2, 'hazard_known': 20, 'median_known_ttc': 6.1, 'median_brake_delay_s': 1.1, 'median_distance_m': 72.66, 'stopped_at_end': 0, 'drift_gt2m_share': 0.52}
+{'type': 's1_left_turn', 'kind': 'benign', 'setting': 'eb6', 'mode': 'full', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 2, 'overlap_from_behind': 2, 'hazard_known': 20, 'median_known_ttc': 6.8, 'median_brake_delay_s': 1.3, 'median_distance_m': 72.66, 'stopped_at_end': 0, 'drift_gt2m_share': 0.51}
+{'type': 's1_left_turn', 'kind': 'benign', 'setting': 'eb6', 'mode': 'oracle', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 2, 'overlap_from_behind': 2, 'hazard_known': 20, 'median_known_ttc': 8.0, 'median_brake_delay_s': 2.25, 'median_distance_m': 68.93, 'stopped_at_end': 0, 'drift_gt2m_share': 0.5}
+{'type': 's1_left_turn', 'kind': 'benign', 'setting': 'eb8', 'mode': 'ego_only', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 2, 'overlap_from_behind': 2, 'hazard_known': 20, 'median_known_ttc': 6.1, 'median_brake_delay_s': 1.1, 'median_distance_m': 72.66, 'stopped_at_end': 0, 'drift_gt2m_share': 0.52}
+{'type': 's1_left_turn', 'kind': 'benign', 'setting': 'eb8', 'mode': 'full', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 2, 'overlap_from_behind': 2, 'hazard_known': 20, 'median_known_ttc': 6.8, 'median_brake_delay_s': 1.3, 'median_distance_m': 72.66, 'stopped_at_end': 0, 'drift_gt2m_share': 0.51}
+{'type': 's1_left_turn', 'kind': 'benign', 'setting': 'eb8', 'mode': 'oracle', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 2, 'overlap_from_behind': 2, 'hazard_known': 20, 'median_known_ttc': 8.0, 'median_brake_delay_s': 2.25, 'median_distance_m': 68.93, 'stopped_at_end': 0, 'drift_gt2m_share': 0.5}
+{'type': 's1_left_turn', 'kind': 'benign', 'setting': 'primary', 'mode': 'ego_only', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 2, 'overlap_from_behind': 2, 'hazard_known': 20, 'median_known_ttc': 6.1, 'median_brake_delay_s': 1.1, 'median_distance_m': 72.66, 'stopped_at_end': 0, 'drift_gt2m_share': 0.52}
+{'type': 's1_left_turn', 'kind': 'benign', 'setting': 'primary', 'mode': 'full', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 2, 'overlap_from_behind': 2, 'hazard_known': 20, 'median_known_ttc': 6.8, 'median_brake_delay_s': 1.3, 'median_distance_m': 72.66, 'stopped_at_end': 0, 'drift_gt2m_share': 0.51}
+{'type': 's1_left_turn', 'kind': 'benign', 'setting': 'primary', 'mode': 'oracle', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 2, 'overlap_from_behind': 2, 'hazard_known': 20, 'median_known_ttc': 8.0, 'median_brake_delay_s': 2.25, 'median_distance_m': 68.93, 'stopped_at_end': 0, 'drift_gt2m_share': 0.5}
+{'type': 's1_left_turn', 'kind': 'hazard', 'setting': 'eb6', 'mode': 'ego_only', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 7, 'overlap_from_behind': 3, 'hazard_known': 20, 'median_known_ttc': 6.15, 'median_brake_delay_s': 1.3, 'median_distance_m': 74.0, 'stopped_at_end': 1, 'drift_gt2m_share': 0.46}
+{'type': 's1_left_turn', 'kind': 'hazard', 'setting': 'eb6', 'mode': 'full', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 7, 'overlap_from_behind': 3, 'hazard_known': 20, 'median_known_ttc': 6.8, 'median_brake_delay_s': 1.3, 'median_distance_m': 73.97, 'stopped_at_end': 1, 'drift_gt2m_share': 0.45}
+{'type': 's1_left_turn', 'kind': 'hazard', 'setting': 'eb6', 'mode': 'oracle', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 6, 'overlap_from_behind': 3, 'hazard_known': 20, 'median_known_ttc': 8.0, 'median_brake_delay_s': 2.3, 'median_distance_m': 72.28, 'stopped_at_end': 0, 'drift_gt2m_share': 0.43}
+{'type': 's1_left_turn', 'kind': 'hazard', 'setting': 'eb8', 'mode': 'ego_only', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 7, 'overlap_from_behind': 3, 'hazard_known': 20, 'median_known_ttc': 6.15, 'median_brake_delay_s': 1.3, 'median_distance_m': 74.0, 'stopped_at_end': 1, 'drift_gt2m_share': 0.46}
+{'type': 's1_left_turn', 'kind': 'hazard', 'setting': 'eb8', 'mode': 'full', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 7, 'overlap_from_behind': 3, 'hazard_known': 20, 'median_known_ttc': 6.8, 'median_brake_delay_s': 1.3, 'median_distance_m': 73.97, 'stopped_at_end': 1, 'drift_gt2m_share': 0.45}
+{'type': 's1_left_turn', 'kind': 'hazard', 'setting': 'eb8', 'mode': 'oracle', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 6, 'overlap_from_behind': 3, 'hazard_known': 20, 'median_known_ttc': 8.0, 'median_brake_delay_s': 2.3, 'median_distance_m': 72.28, 'stopped_at_end': 0, 'drift_gt2m_share': 0.43}
+{'type': 's1_left_turn', 'kind': 'hazard', 'setting': 'primary', 'mode': 'ego_only', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 7, 'overlap_from_behind': 3, 'hazard_known': 20, 'median_known_ttc': 6.15, 'median_brake_delay_s': 1.3, 'median_distance_m': 74.0, 'stopped_at_end': 1, 'drift_gt2m_share': 0.46}
+{'type': 's1_left_turn', 'kind': 'hazard', 'setting': 'primary', 'mode': 'full', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 7, 'overlap_from_behind': 3, 'hazard_known': 20, 'median_known_ttc': 6.8, 'median_brake_delay_s': 1.3, 'median_distance_m': 73.97, 'stopped_at_end': 1, 'drift_gt2m_share': 0.45}
+{'type': 's1_left_turn', 'kind': 'hazard', 'setting': 'primary', 'mode': 'oracle', 'scenes': 20, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 6, 'overlap_from_behind': 3, 'hazard_known': 20, 'median_known_ttc': 8.0, 'median_brake_delay_s': 2.3, 'median_distance_m': 72.28, 'stopped_at_end': 0, 'drift_gt2m_share': 0.43}
+{'type': 's2_crossing', 'kind': 'benign', 'setting': 'eb6', 'mode': 'ego_only', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 1, 'overlap_from_behind': 1, 'hazard_known': 19, 'median_known_ttc': 4.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 81.28, 'stopped_at_end': 0, 'drift_gt2m_share': 0.36}
+{'type': 's2_crossing', 'kind': 'benign', 'setting': 'eb6', 'mode': 'full', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 1, 'overlap_from_behind': 1, 'hazard_known': 19, 'median_known_ttc': 5.1, 'median_brake_delay_s': 0.3, 'median_distance_m': 81.12, 'stopped_at_end': 0, 'drift_gt2m_share': 0.35}
+{'type': 's2_crossing', 'kind': 'benign', 'setting': 'eb6', 'mode': 'oracle', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 2, 'overlap_from_behind': 2, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 2.8, 'median_distance_m': 79.63, 'stopped_at_end': 0, 'drift_gt2m_share': 0.44}
+{'type': 's2_crossing', 'kind': 'benign', 'setting': 'eb8', 'mode': 'ego_only', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 1, 'overlap_from_behind': 1, 'hazard_known': 19, 'median_known_ttc': 4.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 81.28, 'stopped_at_end': 0, 'drift_gt2m_share': 0.36}
+{'type': 's2_crossing', 'kind': 'benign', 'setting': 'eb8', 'mode': 'full', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 1, 'overlap_from_behind': 1, 'hazard_known': 19, 'median_known_ttc': 5.1, 'median_brake_delay_s': 0.3, 'median_distance_m': 81.12, 'stopped_at_end': 0, 'drift_gt2m_share': 0.35}
+{'type': 's2_crossing', 'kind': 'benign', 'setting': 'eb8', 'mode': 'oracle', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 2, 'overlap_from_behind': 2, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 2.8, 'median_distance_m': 79.63, 'stopped_at_end': 0, 'drift_gt2m_share': 0.44}
+{'type': 's2_crossing', 'kind': 'benign', 'setting': 'primary', 'mode': 'ego_only', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 1, 'overlap_from_behind': 1, 'hazard_known': 19, 'median_known_ttc': 4.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 81.28, 'stopped_at_end': 0, 'drift_gt2m_share': 0.36}
+{'type': 's2_crossing', 'kind': 'benign', 'setting': 'primary', 'mode': 'full', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 1, 'overlap_from_behind': 1, 'hazard_known': 19, 'median_known_ttc': 5.1, 'median_brake_delay_s': 0.3, 'median_distance_m': 81.12, 'stopped_at_end': 0, 'drift_gt2m_share': 0.35}
+{'type': 's2_crossing', 'kind': 'benign', 'setting': 'primary', 'mode': 'oracle', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 2, 'overlap_from_behind': 2, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 2.8, 'median_distance_m': 79.63, 'stopped_at_end': 0, 'drift_gt2m_share': 0.44}
+{'type': 's2_crossing', 'kind': 'hazard', 'setting': 'eb6', 'mode': 'ego_only', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 7, 'overlap_from_behind': 1, 'hazard_known': 19, 'median_known_ttc': 4.2, 'median_brake_delay_s': 1.85, 'median_distance_m': 80.54, 'stopped_at_end': 0, 'drift_gt2m_share': 0.4}
+{'type': 's2_crossing', 'kind': 'hazard', 'setting': 'eb6', 'mode': 'full', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 5, 'overlap_from_behind': 2, 'hazard_known': 19, 'median_known_ttc': 5.1, 'median_brake_delay_s': 1.55, 'median_distance_m': 80.54, 'stopped_at_end': 0, 'drift_gt2m_share': 0.36}
+{'type': 's2_crossing', 'kind': 'hazard', 'setting': 'eb6', 'mode': 'oracle', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 4, 'overlap_from_behind': 2, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 2.9, 'median_distance_m': 78.68, 'stopped_at_end': 0, 'drift_gt2m_share': 0.39}
+{'type': 's2_crossing', 'kind': 'hazard', 'setting': 'eb8', 'mode': 'ego_only', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 7, 'overlap_from_behind': 1, 'hazard_known': 19, 'median_known_ttc': 4.2, 'median_brake_delay_s': 1.85, 'median_distance_m': 79.5, 'stopped_at_end': 0, 'drift_gt2m_share': 0.4}
+{'type': 's2_crossing', 'kind': 'hazard', 'setting': 'eb8', 'mode': 'full', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 5, 'overlap_from_behind': 2, 'hazard_known': 19, 'median_known_ttc': 5.1, 'median_brake_delay_s': 1.55, 'median_distance_m': 79.3, 'stopped_at_end': 0, 'drift_gt2m_share': 0.36}
+{'type': 's2_crossing', 'kind': 'hazard', 'setting': 'eb8', 'mode': 'oracle', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 4, 'overlap_from_behind': 2, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 2.9, 'median_distance_m': 78.68, 'stopped_at_end': 0, 'drift_gt2m_share': 0.39}
+{'type': 's2_crossing', 'kind': 'hazard', 'setting': 'primary', 'mode': 'ego_only', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 7, 'overlap_from_behind': 1, 'hazard_known': 19, 'median_known_ttc': 4.2, 'median_brake_delay_s': 1.85, 'median_distance_m': 80.57, 'stopped_at_end': 0, 'drift_gt2m_share': 0.4}
+{'type': 's2_crossing', 'kind': 'hazard', 'setting': 'primary', 'mode': 'full', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 5, 'overlap_from_behind': 2, 'hazard_known': 19, 'median_known_ttc': 5.1, 'median_brake_delay_s': 1.55, 'median_distance_m': 80.57, 'stopped_at_end': 0, 'drift_gt2m_share': 0.36}
+{'type': 's2_crossing', 'kind': 'hazard', 'setting': 'primary', 'mode': 'oracle', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 4, 'overlap_from_behind': 2, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 2.9, 'median_distance_m': 78.68, 'stopped_at_end': 0, 'drift_gt2m_share': 0.39}
+{'type': 's5_cut_in', 'kind': 'benign', 'setting': 'eb6', 'mode': 'ego_only', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 5, 'overlap_from_behind': 5, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 169.99, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'benign', 'setting': 'eb6', 'mode': 'full', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 5, 'overlap_from_behind': 5, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 169.99, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'benign', 'setting': 'eb6', 'mode': 'oracle', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 5, 'overlap_from_behind': 5, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 169.99, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'benign', 'setting': 'eb8', 'mode': 'ego_only', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 5, 'overlap_from_behind': 5, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 169.99, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'benign', 'setting': 'eb8', 'mode': 'full', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 5, 'overlap_from_behind': 5, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 169.99, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'benign', 'setting': 'eb8', 'mode': 'oracle', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 5, 'overlap_from_behind': 5, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 169.99, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'benign', 'setting': 'primary', 'mode': 'ego_only', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 5, 'overlap_from_behind': 5, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 170.1, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'benign', 'setting': 'primary', 'mode': 'full', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 5, 'overlap_from_behind': 5, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 170.1, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'benign', 'setting': 'primary', 'mode': 'oracle', 'scenes': 19, 'at_fault': 0, 'hazard_at_fault': 0, 'any_overlap': 5, 'overlap_from_behind': 5, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 170.1, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'hazard', 'setting': 'eb6', 'mode': 'ego_only', 'scenes': 19, 'at_fault': 1, 'hazard_at_fault': 1, 'any_overlap': 10, 'overlap_from_behind': 10, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 167.66, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'hazard', 'setting': 'eb6', 'mode': 'full', 'scenes': 19, 'at_fault': 1, 'hazard_at_fault': 1, 'any_overlap': 10, 'overlap_from_behind': 10, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 167.66, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'hazard', 'setting': 'eb6', 'mode': 'oracle', 'scenes': 19, 'at_fault': 1, 'hazard_at_fault': 1, 'any_overlap': 10, 'overlap_from_behind': 10, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 167.66, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'hazard', 'setting': 'eb8', 'mode': 'ego_only', 'scenes': 19, 'at_fault': 1, 'hazard_at_fault': 1, 'any_overlap': 10, 'overlap_from_behind': 10, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 166.16, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'hazard', 'setting': 'eb8', 'mode': 'full', 'scenes': 19, 'at_fault': 1, 'hazard_at_fault': 1, 'any_overlap': 10, 'overlap_from_behind': 10, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 166.16, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'hazard', 'setting': 'eb8', 'mode': 'oracle', 'scenes': 19, 'at_fault': 1, 'hazard_at_fault': 1, 'any_overlap': 10, 'overlap_from_behind': 10, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 166.16, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'hazard', 'setting': 'primary', 'mode': 'ego_only', 'scenes': 19, 'at_fault': 1, 'hazard_at_fault': 1, 'any_overlap': 10, 'overlap_from_behind': 10, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 168.43, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'hazard', 'setting': 'primary', 'mode': 'full', 'scenes': 19, 'at_fault': 1, 'hazard_at_fault': 1, 'any_overlap': 10, 'overlap_from_behind': 10, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 168.43, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'type': 's5_cut_in', 'kind': 'hazard', 'setting': 'primary', 'mode': 'oracle', 'scenes': 19, 'at_fault': 1, 'hazard_at_fault': 1, 'any_overlap': 10, 'overlap_from_behind': 10, 'hazard_known': 19, 'median_known_ttc': 8.0, 'median_brake_delay_s': 0.0, 'median_distance_m': 168.43, 'stopped_at_end': 0, 'drift_gt2m_share': 0.81}
+{'subset': 'all', 'setting': 'primary', 'scenes': 19, 'crash_ego_only': 0, 'crash_full': 0, 'crash_oracle': 0, 'diff': 0.0, 'diff_lo': 0.0, 'diff_hi': 0.0, 'benefit_real': False}
+{'subset': 'all', 'setting': 'eb6', 'scenes': 19, 'crash_ego_only': 0, 'crash_full': 0, 'crash_oracle': 0, 'diff': 0.0, 'diff_lo': 0.0, 'diff_hi': 0.0, 'benefit_real': False}
+{'subset': 'all', 'setting': 'eb8', 'scenes': 19, 'crash_ego_only': 0, 'crash_full': 0, 'crash_oracle': 0, 'diff': 0.0, 'diff_lo': 0.0, 'diff_hi': 0.0, 'benefit_real': False}
+{'subset': 'valid_only', 'setting': 'primary', 'scenes': 18, 'crash_ego_only': 0, 'crash_full': 0, 'crash_oracle': 0, 'diff': 0.0, 'diff_lo': 0.0, 'diff_hi': 0.0, 'benefit_real': False}
+{'subset': 'valid_only', 'setting': 'eb6', 'scenes': 18, 'crash_ego_only': 0, 'crash_full': 0, 'crash_oracle': 0, 'diff': 0.0, 'diff_lo': 0.0, 'diff_hi': 0.0, 'benefit_real': False}
+{'subset': 'valid_only', 'setting': 'eb8', 'scenes': 18, 'crash_ego_only': 0, 'crash_full': 0, 'crash_oracle': 0, 'diff': 0.0, 'diff_lo': 0.0, 'diff_hi': 0.0, 'benefit_real': False}

@@ -1,0 +1,13 @@
+# S2 variant (tuning round, DECISIONS 10): occluders are large cars from the OPV2V vehicle set instead of trucks/vans,
+# separating occlusion from out-of-distribution occluder classes
+type: s2_crossing_occ_opv2v
+layout: crossing
+towns: [Town03, Town05, Town04, Town10HD]
+ego_speed: [9.0, 14.0]        # tuning round after the failed A2 rule (DECISIONS 10); pilot [6, 11]
+hazard_speed: [9.0, 14.0]     # pilot [6, 12]
+offset_s: [-1.5, 1.5]
+occluder_prob: 0.8             # parked large car next to the hazard's lane near the junction
+occluder_bps: [vehicle.nissan.patrol, vehicle.jeep.wrangler_rubicon]
+n_peers: [1, 4]
+peer_modes: [follow_ego, behind_hazard, queue, cross_far]   # cross_far added in the tuning round
+n_background: [5, 20]

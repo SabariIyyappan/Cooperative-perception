@@ -7,18 +7,24 @@ It reuses opencood/tools/visrecall/run_visrecall_sweep.py unchanged except for b
 test split at --data_dir. CoAlign's box alignment needs precomputed stage-1 boxes for that data
 (--stage1_json); without them only ego_only and fusion_noBA run.
 
+V2X impairments (impairments.py, plan Track R4): --impair {latency,loss,drop,target,target_rand} --level <x>;
+target and target_rand need --labels (label_bench.py pickle). The mode folder gets the suffix _<impair><level>.
+
 Usage:
   python opencood/tools/idc_bench/run_bench.py --data_dir ../data/idc_bench/pilot_plain \
       --model_dir opencood/logs/opv2v_coalign_woba_withnoise_2023_02_10_13_46_05 --mode fusion_noBA \
       --noise 0 --out_dir ../results/idc_bench/E2/pilot_plain
+  python opencood/tools/idc_bench/run_bench.py ... --impair latency --level 2
 """
 
 import os
+import pickle
 import sys
 from collections import OrderedDict
 
 from opencood.hypes_yaml import yaml_utils
-from opencood.tools.visrecall import run_visrecall_sweep
+from opencood.tools.idc_bench import impairments
+from opencood.tools.visrecall import run_visrecall_sweep, visrecall_utils
 
 
 def _pop_arg(name):
@@ -33,7 +39,21 @@ def _pop_arg(name):
 def main():
     data_dir = _pop_arg('--data_dir')
     stage1 = _pop_arg('--stage1_json')
+    impair, level, labels = _pop_arg('--impair'), _pop_arg('--level'), _pop_arg('--labels')
     assert data_dir, '--data_dir is required'
+    targets = None
+    if impair:
+        level = float(level or 0)
+        if impair.startswith('target'):
+            assert labels, f'--impair {impair} needs --labels'
+            with open(labels, 'rb') as f:
+                targets = impairments.sole_source_peers(pickle.load(f))
+        tag = f'_{impair}{level:g}'
+        if '--tag' in sys.argv:
+            sys.argv[sys.argv.index('--tag') + 1] += tag
+        else:
+            sys.argv += ['--tag', tag]
+        seed = int(sys.argv[sys.argv.index('--seed') + 1]) if '--seed' in sys.argv else 303
     data_dir = os.path.abspath(data_dir)
 
     def build_hypes(opt, std):
@@ -59,6 +79,8 @@ def main():
 
     def build_dataset(*a, **k):
         ds = orig_build(*a, **k)
+        if impair:
+            impairments.apply(ds, impair, level, seed, lambda i: visrecall_utils.frame_key(ds, i), targets)
         collate = ds.collate_batch_test
 
         def safe_collate(batch):

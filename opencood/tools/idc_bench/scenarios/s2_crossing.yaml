@@ -2,10 +2,10 @@
 type: s2_crossing
 layout: crossing
 towns: [Town03, Town05, Town04, Town10HD]
-ego_speed: [6.0, 11.0]
-hazard_speed: [6.0, 12.0]
+ego_speed: [9.0, 14.0]        # tuning round after the failed A2 rule (DECISIONS 10); pilot [6, 11]
+hazard_speed: [9.0, 14.0]     # pilot [6, 12]
 offset_s: [-1.5, 1.5]
 occluder_prob: 0.8             # parked truck/van next to the hazard's lane near the junction
 n_peers: [1, 4]
-peer_modes: [follow_ego, behind_hazard, queue]
+peer_modes: [follow_ego, behind_hazard, queue, cross_far]   # cross_far added in the tuning round
 n_background: [5, 20]

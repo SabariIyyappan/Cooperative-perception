@@ -1,0 +1,4 @@
+attfuse published_ap70 0.7942135322819006
+fcooper published_ap70 
+disco published_ap70 
+cobevt published_ap70 

@@ -1,0 +1,406 @@
+<title>IDC Bench S2 Findings</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (~74ch) for text; figures break out to a wider measure; summary before detail. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #12161c;
+  --ink-2: #4a525e;
+  --ink-3: #6f7784;
+  --rule: #dfe3e9;
+  --grid: #e9ecf1;
+  --accent: #2a78d6;
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --s-muted: #a7aeb9;
+  --good: #1f7a3a;
+  --good-bg: #e6f3ea;
+  --bad: #b3261e;
+  --bad-bg: #fbe9e7;
+  --warn: #8a5a00;
+  --warn-bg: #fdf2dc;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111418; --surface: #1a1e24; --ink: #eef1f5; --ink-2: #b9c0ca; --ink-3: #8d95a1;
+    --rule: #2c323b; --grid: #262b33; --accent: #5598e7; --s1: #3987e5; --s2: #d95926; --s-muted: #5d6572;
+    --good: #7fd197; --good-bg: #17301f; --bad: #f2a199; --bad-bg: #3a1c19; --warn: #f0c46c; --warn-bg: #352812;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111418; --surface: #1a1e24; --ink: #eef1f5; --ink-2: #b9c0ca; --ink-3: #8d95a1;
+  --rule: #2c323b; --grid: #262b33; --accent: #5598e7; --s1: #3987e5; --s2: #d95926; --s-muted: #5d6572;
+  --good: #7fd197; --good-bg: #17301f; --bad: #f2a199; --bad-bg: #3a1c19; --warn: #f0c46c; --warn-bg: #352812;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 56px; }
+.prose { max-width: 74ch; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.08; font-weight: 700; }
+h2 { font-size: 1.55rem; line-height: 1.2; font-weight: 600; }
+h3 { font-size: 1.1rem; font-weight: 600; }
+p { margin: 0; }
+.eyebrow { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.lede { font-size: 1.12rem; color: var(--ink-2); }
+section { display: flex; flex-direction: column; gap: 18px; }
+header { display: flex; flex-direction: column; gap: 14px; }
+.meta { font-family: var(--mono); font-size: 0.8rem; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 6px 18px; }
+code, .mono { font-family: var(--mono); font-size: 0.88em; }
+.verdict { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; font-size: 1.05rem; }
+.verdict strong { font-family: var(--display); font-weight: 600; }
+
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tile .num { font-family: var(--display); font-size: 2.3rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.tile .num small { font-size: 1.1rem; font-weight: 500; color: var(--ink-3); }
+.tile .lab { color: var(--ink-2); font-size: 0.93rem; line-height: 1.45; }
+@media (max-width: 760px) { .tiles { grid-template-columns: 1fr; } }
+
+.two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+@media (max-width: 820px) { .two { grid-template-columns: 1fr; } }
+
+.tablebox { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--mono); font-weight: 500; font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); background: var(--bg); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 0.86rem; white-space: nowrap; }
+tr.total td { font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 0.74rem; padding: 2px 8px; border-radius: 3px; white-space: nowrap; font-weight: 500; }
+.chip::before { font-family: var(--mono); font-weight: 700; }
+.chip.good { color: var(--good); background: var(--good-bg); } .chip.good::before { content: "+"; }
+.chip.bad { color: var(--bad); background: var(--bad-bg); } .chip.bad::before { content: "\00d7"; }
+.chip.warn { color: var(--warn); background: var(--warn-bg); } .chip.warn::before { content: "~"; }
+
+figure { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 20px 20px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+figcaption { display: flex; flex-direction: column; gap: 4px; }
+figcaption .t { font-family: var(--display); font-weight: 600; font-size: 1.05rem; }
+figcaption .s { color: var(--ink-2); font-size: 0.9rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.84rem; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.sw.dot { width: 9px; height: 9px; border-radius: 50%; }
+.multiples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 700px) { .multiples { grid-template-columns: 1fr; } }
+.chart { width: 100%; min-width: 0; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font-family: var(--mono); font-size: 11px; fill: var(--ink-3); }
+.chart .lbl { fill: var(--ink-2); font-size: 11.5px; }
+.chart .strong { fill: var(--ink); font-weight: 500; }
+.chart .ttl { font-family: var(--body); font-size: 12.5px; fill: var(--ink); font-weight: 600; }
+.note { font-size: 0.86rem; color: var(--ink-3); }
+.tip { position: fixed; pointer-events: none; z-index: 20; background: var(--ink); color: var(--bg); font-family: var(--mono); font-size: 0.78rem; line-height: 1.45; padding: 7px 10px; border-radius: 4px; max-width: 260px; }
+.hit { fill: transparent; cursor: default; }
+.hit:focus-visible { outline: 2px solid var(--accent); }
+
+.scene svg { width: 100%; height: auto; display: block; max-width: 460px; }
+.scene .road { fill: var(--grid); }
+.scene .lane { stroke: var(--rule); stroke-width: 1.5; stroke-dasharray: 6 6; }
+.scene text { font-family: var(--mono); font-size: 11px; fill: var(--ink-2); }
+
+ul.plain { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 8px; }
+ul.plain li::marker { color: var(--ink-3); }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 820px) { .cols { grid-template-columns: 1fr; } }
+.cols > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+footer { border-top: 1px solid var(--rule); padding-top: 18px; color: var(--ink-3); font-size: 0.86rem; display: flex; flex-direction: column; gap: 6px; }
+@media (prefers-reduced-motion: no-preference) { .tile, figure { transition: border-color .15s; } figure:hover { border-color: var(--ink-3); } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Study S2 &middot; idc_bench &middot; post-G1 plan, final results</div>
+    <h1>Which shared objects keep a connected car safe, and how fragile is that?</h1>
+    <p class="lede prose">We staged occluded crossings in CARLA, labelled every object by whether losing it makes the ego's plan unsafe while only one peer can see it (an <strong>IDC</strong> object: irreplaceable, decision-critical), then tested planners, detectors and network impairments against those labels.</p>
+    <div class="meta"><span>2 Nov 2026</span><span>branch idc-bench</span><span>CARLA 0.9.12 &middot; OPV2V-format LiDAR, 64 ch</span><span>PDM-Closed re-implementation as planner</span></div>
+  </header>
+
+  <section>
+    <p class="verdict prose"><strong>Verdict: audit framing.</strong> Cooperative safety value is extremely concentrated, and detection of exactly those objects breaks under small delays and pose errors that barely move AP. Sharing does not produce a large crash reduction in these scenes, so the paper should not claim one.</p>
+    <div class="tiles">
+      <div class="tile"><div class="num">14<small>&thinsp;%</small></div><div class="lab">of 97 valid S2 hazard scenes contain an IDC object (95 % CI 7&ndash;22 %). None of 89 benign twins do.</div></div>
+      <div class="tile"><div class="num">0.99</div><div class="lab">Gini of cooperative value over 6,003 shared objects. The top 1 % carry 97 % of it.</div></div>
+      <div class="tile"><div class="num">0.75<small>&thinsp;&rarr;&thinsp;</small>0.11</div><div class="lab">IDC recall of CoAlign when peer data arrives one frame (0.1 s) late. AP falls only 7 %.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="two">
+      <div class="prose" style="display:flex;flex-direction:column;gap:14px">
+        <h2>The scene that produces IDC</h2>
+        <p>In S2 the ego approaches a crossing while a parked truck hides the cross street. A car comes from behind the truck. One connected peer, waiting on the far side, is the only agent with line of sight. If its data is dropped, the ego's planner commits to the crossing.</p>
+        <p>Left-turn (S1) and cut-in (S5) layouts produced no IDC at all, even after tuning, so the scaled set is S2 only, at two speed ranges and with OPV2V-class occluders.</p>
+      </div>
+      <div class="scene" role="img" aria-label="Top-down sketch of the S2 crossing: ego heading north, truck occluding the east street, hazard car approaching from the east behind the truck, peer car across the junction with line of sight to the hazard.">
+        <svg viewBox="0 0 420 300">
+          <rect class="road" x="170" y="0" width="80" height="300"/>
+          <rect class="road" x="0" y="110" width="420" height="80"/>
+          <line class="lane" x1="210" y1="0" x2="210" y2="110"/><line class="lane" x1="210" y1="190" x2="210" y2="300"/>
+          <line class="lane" x1="0" y1="150" x2="170" y2="150"/><line class="lane" x1="250" y1="150" x2="420" y2="150"/>
+          <polygon points="285,40 330,150 405,170 360,40" fill="var(--s2)" opacity="0.10"/>
+          <line x1="330" y1="150" x2="300" y2="62" stroke="var(--s2)" stroke-width="2" stroke-dasharray="4 4"/>
+          <rect x="258" y="196" width="70" height="26" rx="3" fill="var(--s-muted)"/>
+          <text x="262" y="238">parked truck</text>
+          <rect x="222" y="232" width="18" height="34" rx="4" fill="var(--s1)"/>
+          <text x="148" y="262">ego</text>
+          <path d="M231 228 L231 200" stroke="var(--s1)" stroke-width="2" marker-end="url(#ah)"/>
+          <rect x="355" y="160" width="34" height="18" rx="4" fill="var(--s2)"/>
+          <text x="352" y="200">hazard</text>
+          <path d="M351 169 L322 169" stroke="var(--s2)" stroke-width="2" marker-end="url(#ah2)"/>
+          <rect x="291" y="36" width="18" height="32" rx="4" fill="var(--ink-2)"/>
+          <text x="316" y="44">peer behind</text><text x="316" y="57">the hazard</text>
+          <line x1="231" y1="232" x2="355" y2="172" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="2 4"/>
+          <text x="282" y="122" style="fill:var(--ink-3)">ego's view blocked</text>
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="var(--s1)"/></marker>
+            <marker id="ah2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="var(--s2)"/></marker>
+          </defs>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Findings at a glance</h2>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Question</th><th>Result</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Is IDC common in S2?</td><td>14 of 97 hazard scenes (14 %). Slow vs tuned speeds: +4 points, CI &minus;11 to +21.</td><td><span class="chip warn">uncommon</span></td></tr>
+          <tr><td>Does sharing prevent crashes? (closed loop, rule A2)</td><td>Ego-only 11, full sharing 6, oracle 4 crashes. Needed a difference of 15.3; got 5 (CI 1&ndash;10). With 6 or 8 m/s&sup2; braking: 0 crashes in every mode.</td><td><span class="chip bad">fails</span></td></tr>
+          <tr><td>Is value concentrated? (RQ1)</td><td>Gini 0.99; IDC objects hold 64 % of value (CI 33&ndash;82 %).</td><td><span class="chip good">holds</span></td></tr>
+          <tr><td>Can a cheap cue find IDC? (RQ1)</td><td>Time to reach the ego's path: AUROC 0.89. Plain inverse TTC: 0.55.</td><td><span class="chip good">holds</span></td></tr>
+          <tr><td>Which peers matter? (RQ2)</td><td>Peers placed behind the hazard carry 100 % of positive Shapley value.</td><td><span class="chip good">holds</span></td></tr>
+          <tr><td>Does AP predict IDC detection? (RQ3)</td><td>Equal AP, very different peer-only recall (CoAlign 0.64 vs HEAL CoBEVT 0.35). Only 20&ndash;31 IDC objects.</td><td><span class="chip warn">small n</span></td></tr>
+          <tr><td>How fragile is IDC detection? (RQ4)</td><td>One frame of latency: IDC recall 0.75 &rarr; 0.11, AP &minus;7 %.</td><td><span class="chip good">strong</span></td></tr>
+          <tr><td>Does a SOTA cooperative driver run here? (M1)</td><td>CoDriving completes MDrive's precrash scenario (score 100) and drives our ported scene. Peak GPU 7.8 / 8 GB; CPU at its 100 &deg;C limit.</td><td><span class="chip warn">feasible, too hot</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="prose" style="display:flex;flex-direction:column;gap:10px">
+      <h2>IDC detection breaks long before AP does</h2>
+      <p>CoAlign without box alignment, S2 hazard scenes from the pilot. Each panel raises one impairment. AP@0.7 (blue) degrades gently; recall on IDC objects (orange) collapses.</p>
+    </div>
+    <figure>
+      <figcaption><span class="t">AP@0.7 and IDC recall under impairment</span><span class="s">Recall counted at IoU 0.7, score &ge; 0.2; IDC objects in range: 20 (fewer under latency, as early frames drop out).</span></figcaption>
+      <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>AP@0.7</span><span><i class="sw" style="background:var(--s2)"></i>IDC recall</span></div>
+      <div class="multiples">
+        <div class="chart" id="c-noise"></div>
+        <div class="chart" id="c-lat"></div>
+      </div>
+      <p class="note">Packet loss up to 50 % (points thinned at random) keeps IDC recall at 0.65&ndash;0.75. The damage comes from geometry: a late or mis-posed peer puts the hidden car in the wrong place.</p>
+    </figure>
+  </section>
+
+  <section>
+    <div class="two" style="align-items:stretch">
+      <figure>
+        <figcaption><span class="t">Closed-loop crashes, 97 S2 hazard scenes</span><span class="s">Our planner replans every 0.1 s on the logged scene; default braking.</span></figcaption>
+        <div class="chart" id="c-crash"></div>
+        <p class="note">With an emergency brake of 6 or 8 m/s&sup2; all three modes have 0 crashes. Full sharing knows the hazard earlier (median 5.4 s vs 3.4 s to conflict), but firm braking rescues the ego-only plan too.</p>
+      </figure>
+      <figure>
+        <figcaption><span class="t">How well cheap cues rank IDC objects</span><span class="s">AUROC against IDC labels over 5,219 sole-source objects, with 95 % scene-bootstrap CI.</span></figcaption>
+        <div class="chart" id="c-auroc"></div>
+        <p class="note">Time to reach the ego's planned path is the cue to beat. Inverse TTC along the line of sight is near chance.</p>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="prose" style="display:flex;flex-direction:column;gap:10px">
+      <h2>Same AP, different peers</h2>
+      <p>Detectors on our scenes, scored on objects that only one peer can see. The four HEAL checkpoints use peers well on OPV2V (peer-only recall 0.61&ndash;0.69) but much less on our scenes. We checked the pipeline: transforms match the logged poses, scans align to 0.05&ndash;0.14 m, and the OPV2V control works. The gap is a real generalization gap, and CoAlign, trained with pose noise, keeps 0.64.</p>
+    </div>
+    <figure>
+      <figcaption><span class="t">AP@0.7 vs peer-only recall, pilot scenes</span><span class="s">Peer-only recall at IoU 0.5 (S0 visibility labels, &tau; = 3 points). Grey: ego-only models.</span></figcaption>
+      <div class="legend"><span><i class="sw dot" style="background:var(--s1)"></i>cooperative model</span><span><i class="sw dot" style="background:var(--s-muted)"></i>ego-only baseline</span></div>
+      <div class="chart" id="c-models"></div>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Pooled S2 set</h2>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Scenario spec</th><th class="n">Hazard scenes</th><th class="n">With IDC</th><th class="n">Share</th><th class="n">95 % CI</th></tr></thead>
+        <tbody>
+          <tr><td>s2_crossing (tuned speeds, 9&ndash;14 m/s)</td><td class="n">34</td><td class="n">4</td><td class="n">12 %</td><td class="n">3&ndash;24 %</td></tr>
+          <tr><td>s2_crossing_occ_opv2v (OPV2V-class occluders)</td><td class="n">34</td><td class="n">5</td><td class="n">15 %</td><td class="n">3&ndash;26 %</td></tr>
+          <tr><td>s2_crossing_slow (6&ndash;12 m/s)</td><td class="n">14</td><td class="n">2</td><td class="n">14 %</td><td class="n">0&ndash;36 %</td></tr>
+          <tr><td>s2_crossing_occ_opv2v_slow</td><td class="n">15</td><td class="n">3</td><td class="n">20 %</td><td class="n">0&ndash;40 %</td></tr>
+          <tr class="total"><td>All</td><td class="n">97</td><td class="n">14</td><td class="n">14 %</td><td class="n">7&ndash;22 %</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note prose">19 scenes failed validation and are excluded. The slow specs fell short of 20 scenes because the laptop's thermal guard paused CARLA past the client's 60 s timeout. IDC appears 2&ndash;4 s before the conflict, never in the last 2 s.</p>
+  </section>
+
+  <section>
+    <h2>What the paper can and cannot say</h2>
+    <div class="cols">
+      <div><h3>Well supported</h3><ul class="plain"><li>Cooperative safety value sits in a handful of objects.</li><li>Path-aware TTC finds most of them.</li><li>Only peers beyond the occluder matter.</li><li>IDC detection is far more fragile than AP under latency and pose error.</li></ul></div>
+      <div><h3>Frame with care</h3><ul class="plain"><li>Model rankings by AP vs IDC recall (20&ndash;31 IDC objects).</li><li>HEAL's generalization gap on new scenes.</li><li>Two peer-only definitions disagree for HEAL (0.04 vs 0.24); not reconciled yet.</li></ul></div>
+      <div><h3>Not supported</h3><ul class="plain"><li>A large crash reduction from sharing.</li><li>IDC in left-turn or cut-in layouts.</li><li>Targeted vs random peer dropout: 20 of 31 IDC frames have one peer, so both drop the same car.</li></ul></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Full report: <code>research/reports/REPORT_S2_idc_bench_G2_final.md</code> &middot; decisions: <code>opencood/tools/idc_bench/DECISIONS.md</code> &sect;8&ndash;13.</span>
+    <span>Still open: M2&ndash;M6 live runs on a larger GPU machine; scenes with two or more peers for a valid targeted-dropout control; OPV2V train split for training more models.</span>
+  </footer>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  const tip = document.getElementById('tip');
+  function el(tag, attrs, parent, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function showTip(evt, html) {
+    tip.innerHTML = html; tip.hidden = false;
+    const r = tip.getBoundingClientRect();
+    let x = evt.clientX + 14, y = evt.clientY + 14;
+    if (x + r.width > window.innerWidth - 8) x = evt.clientX - r.width - 14;
+    if (y + r.height > window.innerHeight - 8) y = evt.clientY - r.height - 14;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hideTip() { tip.hidden = true; }
+  function hover(node, html) {
+    node.addEventListener('pointermove', e => showTip(e, html));
+    node.addEventListener('pointerleave', hideTip);
+    node.setAttribute('tabindex', '0');
+    node.addEventListener('focus', () => { const b = node.getBoundingClientRect(); showTip({ clientX: b.right, clientY: b.top }, html); });
+    node.addEventListener('blur', hideTip);
+  }
+
+  // Small-multiple line chart: categorical x (impairment level), y 0..1, two series.
+  function lines(id, title, xs, series) {
+    const W = 440, H = 250, m = { l: 40, r: 56, t: 30, b: 40 };
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': title }, document.getElementById(id));
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const X = i => m.l + (iw * i) / (xs.length - 1), Y = v => m.t + ih * (1 - v);
+    el('text', { x: m.l, y: 16, class: 'ttl' }, svg, title);
+    [0, 0.25, 0.5, 0.75, 1].forEach(v => {
+      el('line', { x1: m.l, x2: m.l + iw, y1: Y(v), y2: Y(v), stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
+      el('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, svg, v.toFixed(2).replace(/0$/, '').replace(/\.0$/, ''));
+    });
+    xs.forEach((x, i) => el('text', { x: X(i), y: H - m.b + 18, 'text-anchor': 'middle' }, svg, x.label));
+    series.forEach(s => {
+      el('path', { d: s.v.map((v, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(v)).join(' '), fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+      s.v.forEach((v, i) => el('circle', { cx: X(i), cy: Y(v), r: 4.5, fill: s.color, stroke: 'var(--surface)', 'stroke-width': 2 }, svg));
+      const last = s.v.length - 1;
+      el('text', { x: X(last) + 9, y: Y(s.v[last]) + 4 + (s.dy || 0), class: 'lbl' }, svg, s.v[last].toFixed(2));
+    });
+    xs.forEach((x, i) => {
+      const band = el('rect', { x: X(i) - iw / (2 * (xs.length - 1)), y: m.t, width: iw / (xs.length - 1), height: ih, class: 'hit' }, svg);
+      hover(band, `<b>${x.full}</b><br>` + series.map(s => `${s.name}: ${s.v[i].toFixed(3)}`).join('<br>') + (x.n != null ? `<br>IDC objects in range: ${x.n}` : ''));
+    });
+  }
+  const blue = 'var(--s1)', orange = 'var(--s2)';
+  lines('c-noise', 'Pose noise (std of peer pose error, m / deg)',
+    [{ label: '0', full: 'No noise', n: 20 }, { label: '0.1', full: 'Pose noise 0.1', n: 20 }, { label: '0.2', full: 'Pose noise 0.2', n: 20 }, { label: '0.4', full: 'Pose noise 0.4', n: 20 }, { label: '0.8', full: 'Pose noise 0.8', n: 20 }],
+    [{ name: 'AP@0.7', color: blue, v: [0.744, 0.732, 0.711, 0.673, 0.636] },
+     { name: 'IDC recall', color: orange, v: [0.75, 0.60, 0.30, 0.10, 0.00] }]);
+  lines('c-lat', 'Latency (frames of 0.1 s)',
+    [{ label: '0', full: 'No latency', n: 20 }, { label: '1', full: 'Latency 1 frame (0.1 s)', n: 19 }, { label: '2', full: 'Latency 2 frames', n: 18 }, { label: '3', full: 'Latency 3 frames', n: 17 }, { label: '5', full: 'Latency 5 frames', n: 15 }],
+    [{ name: 'AP@0.7', color: blue, v: [0.744, 0.693, 0.578, 0.581, 0.542] },
+     { name: 'IDC recall', color: orange, v: [0.75, 0.105, 0.0, 0.0, 0.0] }]);
+
+  // Horizontal bars, single series, value at the tip.
+  function hbars(id, title, rows, max, fmt, ci) {
+    const W = 440, rowH = 44, m = { l: 112, r: 64, t: 12, b: 30 };
+    const H = m.t + rows.length * rowH + m.b;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': title }, document.getElementById(id));
+    const iw = W - m.l - m.r, X = v => m.l + (iw * v) / max;
+    const ticks = ci ? [0, 0.25, 0.5, 0.75, 1] : [0, 4, 8, 12];
+    ticks.forEach(v => {
+      el('line', { x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
+      el('text', { x: X(v), y: H - m.b + 16, 'text-anchor': 'middle' }, svg, ci ? String(v) : String(v));
+    });
+    rows.forEach((r, i) => {
+      const y = m.t + i * rowH + rowH / 2, h = 20;
+      el('text', { x: m.l - 10, y: y + 4, 'text-anchor': 'end', class: 'lbl' }, svg, r.label);
+      const w = Math.max(X(r.v) - m.l, 0.5);
+      const rx = Math.min(4, w / 2);
+      el('path', { d: `M${m.l} ${y - h / 2} h${w - rx} a${rx} ${rx} 0 0 1 ${rx} ${rx} v${h - 2 * rx} a${rx} ${rx} 0 0 1 -${rx} ${rx} h-${w - rx} z`, fill: r.muted ? 'var(--s-muted)' : 'var(--s1)' }, svg);
+      let tipX = X(r.v);
+      if (r.lo != null) {
+        el('line', { x1: X(r.lo), x2: X(r.hi), y1: y, y2: y, stroke: 'var(--ink-2)', 'stroke-width': 1.5 }, svg);
+        [r.lo, r.hi].forEach(v => el('line', { x1: X(v), x2: X(v), y1: y - 5, y2: y + 5, stroke: 'var(--ink-2)', 'stroke-width': 1.5 }, svg));
+        tipX = Math.max(tipX, X(r.hi));
+      }
+      el('text', { x: tipX + 8, y: y + 4, class: 'lbl strong' }, svg, fmt(r.v));
+      const hit = el('rect', { x: 0, y: y - rowH / 2, width: W, height: rowH, class: 'hit' }, svg);
+      hover(hit, r.tip);
+    });
+  }
+  hbars('c-crash', 'Crashes by what the ego knows', [
+    { label: 'Ego-only', v: 11, tip: '<b>Ego-only</b><br>11 crashes of 97 scenes' },
+    { label: 'Full sharing', v: 6, tip: '<b>Full sharing</b><br>6 crashes of 97<br>Difference vs ego-only: 5 (CI 1–10)' },
+    { label: 'Oracle', v: 4, muted: true, tip: '<b>Oracle (every object known)</b><br>4 crashes of 97' }
+  ], 12, v => String(v), false);
+  hbars('c-auroc', 'AUROC vs IDC labels', [
+    { label: 'Time to path', v: 0.891, lo: 0.758, hi: 0.985, tip: '<b>Inverse time to ego path</b><br>AUROC 0.891 [0.758, 0.985]' },
+    { label: 'Distance', v: 0.873, lo: 0.816, hi: 0.916, tip: '<b>Distance to ego</b><br>AUROC 0.873 [0.816, 0.916]' },
+    { label: 'Route-relative', v: 0.800, lo: 0.728, hi: 0.865, tip: '<b>Route-relative (rtl)</b><br>AUROC 0.800 [0.728, 0.865]' },
+    { label: 'Inverse TTC', v: 0.554, lo: 0.506, hi: 0.613, tip: '<b>Inverse TTC (line of sight)</b><br>AUROC 0.554 [0.506, 0.613]' }
+  ], 1, v => v.toFixed(2), true);
+
+  // Scatter: AP@0.7 (x) vs peer-only recall (y), direct labels.
+  (function () {
+    const pts = [
+      { n: 'CoAlign', ap: 0.665, r: 0.642, dx: -8, anchor: 'end', dy: -10 },
+      { n: 'HEAL CoBEVT', ap: 0.664, r: 0.346, dx: 9, anchor: 'start', dy: 4 },
+      { n: 'HEAL AttFuse', ap: 0.592, r: 0.239, dx: 9, anchor: 'start', dy: -6 },
+      { n: 'HEAL DiscoNet', ap: 0.528, r: 0.225, dx: -9, anchor: 'end', dy: -8 },
+      { n: 'HEAL F-Cooper', ap: 0.508, r: 0.249, dx: -9, anchor: 'end', dy: 4 },
+      { n: 'CoAlign ego-only', ap: 0.422, r: 0.092, dx: 9, anchor: 'start', dy: 4, ego: true },
+      { n: 'AttFuse ego-only', ap: 0.553, r: 0.026, dx: 9, anchor: 'start', dy: 4, ego: true }
+    ];
+    const W = 860, H = 330, m = { l: 56, r: 28, t: 18, b: 46 };
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Scatter of AP versus peer-only recall for seven models' }, document.getElementById('c-models'));
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const X = v => m.l + iw * (v - 0.4) / 0.3, Y = v => m.t + ih * (1 - v / 0.7);
+    [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7].forEach(v => {
+      el('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
+      el('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, svg, v.toFixed(1));
+    });
+    [0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7].forEach(v => {
+      el('line', { x1: X(v), x2: X(v), y1: m.t, y2: m.t + ih, stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
+      el('text', { x: X(v), y: m.t + ih + 18, 'text-anchor': 'middle' }, svg, v.toFixed(2));
+    });
+    el('text', { x: m.l + iw / 2, y: H - 6, 'text-anchor': 'middle', class: 'lbl' }, svg, 'AP@0.7 on our scenes');
+    el('text', { x: 14, y: m.t + ih / 2, 'text-anchor': 'middle', class: 'lbl', transform: `rotate(-90 14 ${m.t + ih / 2})` }, svg, 'Peer-only recall');
+    el('line', { x1: X(0.6645), x2: X(0.6645), y1: Y(0.346) - 8, y2: Y(0.642) + 8, stroke: 'var(--ink-3)', 'stroke-width': 1, 'stroke-dasharray': '3 3' }, svg);
+    el('text', { x: X(0.6645) + 8, y: Y(0.5) + 4, class: 'lbl' }, svg, 'same AP, recall 0.64 vs 0.35');
+    pts.forEach(p => {
+      const c = el('circle', { cx: X(p.ap), cy: Y(p.r), r: 6, fill: p.ego ? 'var(--s-muted)' : 'var(--s1)', stroke: 'var(--surface)', 'stroke-width': 2 }, svg);
+      el('text', { x: X(p.ap) + p.dx, y: Y(p.r) + p.dy, 'text-anchor': p.anchor, class: 'lbl' }, svg, p.n);
+      const hit = el('circle', { cx: X(p.ap), cy: Y(p.r), r: 14, class: 'hit' }, svg);
+      hover(hit, `<b>${p.n}</b><br>AP@0.7: ${p.ap.toFixed(3)}<br>Peer-only recall (IoU 0.5): ${p.r.toFixed(3)}`);
+    });
+  })();
+})();
+</script>
