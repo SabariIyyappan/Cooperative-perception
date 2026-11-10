@@ -1,0 +1,39 @@
+# IDC v3 configuration (brief research/briefs/implementation_v3.md). Every threshold lives here.
+# Scene loaders (idc.scene_builder.ScenarioData and subclasses) also read idc/idc_config.yaml; keys below
+# override it. Sweeps change one key at a time with --override key=value. See DECISIONS.md.
+
+seed: 303
+
+# ---------------------------------------------------------------- data (brief §1)
+dt: 0.1                  # s per timestamp key
+speed_unit: kmh
+comm_range: 70.0         # CoAlign config; read per model for the audit
+max_cav: 5
+
+# ---------------------------------------------------------------- IDC definition (brief §2)
+vis_label: lidar         # lidar (points in box, primary) | geom (ray-cast cross-check)
+vis_tau: 3               # sensitivity: 1, 10
+T_s: 4.0                 # interaction horizon; sensitivity 2, 3, 4, 5
+d_m: 2.0                 # footprint approach distance; sensitivity 1, 2, 3
+pet_s: 2.0               # post-encroachment time bound; sensitivity 1, 2, 3
+route_horizon_s: 8.0     # logged future of ego and object used for the path-conflict (ray) filter
+same_dir_deg: 45.0       # heading difference below which two vehicles travel in the same direction
+follower_lat_m: 2.5      # follower rule: behind the ego and at most this far laterally (same lane)
+min_future_s: 1.0        # frames with less logged ego future than this are not labelled (DeepAccident ends at the crash)
+exclude_cavs: true       # connected cars are never IDC objects nor counted in recall
+tier2_peers: 2           # tier 2 = exactly this many peers see the object
+
+# ---------------------------------------------------------------- scene acceptance (brief §4.2 step 7)
+min_c1_window_frames: 15     # C1 must hold for at least 1.5 s
+occluder_block_share: 0.8    # planned occluder blocks the ego->V sight lines for this share of the window
+critical_window_s: [4.0, 1.5]  # seconds before the conflict
+
+# ---------------------------------------------------------------- metrics (brief §3)
+score_thresh: 0.2
+ious: [0.5, 0.7]
+centre_dist_m: 2.0
+earliness_persist_frames: 3
+earliness_early_s: 2.0
+crit_weights: [10, 50, 100]  # pre-registered 2026-11-10 (DECISIONS §2), before any v3 result
+bootstrap_reps: 2000
+bootstrap_seed: 303

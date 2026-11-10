@@ -11,7 +11,9 @@ cp "$WS/implementation.md" "$HERE/briefs/implementation_v1.md"
 cp "$WS/SETUP_NOTES.md" "$HERE/briefs/SETUP_NOTES.md"
 PLAN="$HOME/.claude/plans/read-the-implemeation-md-for-dapper-giraffe.md"
 [ -f "$PLAN" ] && cp "$PLAN" "$HERE/plans/PLAN_S2_upto_G1.md"
-for d in visrecall idc idc_bench; do
+PLAN3="$HOME/.claude/plans/i-have-added-a-sorted-petal.md"
+[ -f "$PLAN3" ] && cp "$PLAN3" "$HERE/plans/PLAN_V3_P1_P3.md"
+for d in visrecall idc idc_bench idc_v3; do
   [ -d "$WS/results/$d" ] || continue
   (cd "$WS/results" && find "$d" -type f \( -name '*.md' -o -name '*.sh' -o -name '*.png' -o -name '*.txt' -o \
       \( -name '*.csv' -size -1024k \) \) ! -name 'log_*' ! -name 'REPORT_*' -print0 |
