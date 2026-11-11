@@ -1,0 +1,15 @@
+code: X2
+family: X
+name: blind corner (buildings)
+nhtsa: straight crossing paths (SCP)
+site: crossing
+ego: straight
+conflict: straight from a side road
+occluder: [O-GE]
+c5: stop
+na_conditions: [C3]          # no vehicle occluder to remove; the map hides V in every variant
+ego_speed: [8.0, 12.0]
+conflict_speed: [8.0, 12.0]
+offset_s: [-0.8, 0.8]
+n_other_peers: [0, 2]
+connected_occluder_prob: 0.0

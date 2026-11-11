@@ -316,7 +316,8 @@ def main():
     ap.add_argument('--labels', required=True)
     ap.add_argument('--dumps', nargs='+', required=True)
     ap.add_argument('--out_dir', required=True)
-    ap.add_argument('--group_by', default=None, help='scene-meta key from the labels (e.g. template, type)')
+    ap.add_argument('--group_by', nargs='*', default=[], help='scene-meta keys from the labels (e.g. template '
+                    'target_condition occluder_kind); each key gives its own groups, a+b gives joint groups')
     ap.add_argument('--models', nargs='*', default=None)
     ap.add_argument('--reps', type=int, default=None)
     args = ap.parse_args()
@@ -338,10 +339,12 @@ def main():
         per_by_model[name] = (tables, compute(tables, labels, sorted(tables), cfg, crits))
     scenes_all = sorted(scene_sets or [])
     groups = {'all': scenes_all}
-    if args.group_by:
-        info = labels['meta'].get('scenes', {})
+    info = labels['meta'].get('scenes', {})
+    for key in args.group_by:
+        parts = key.split('+')
         for s in scenes_all:
-            groups.setdefault(f'{args.group_by}={info.get(s, {}).get(args.group_by)}', []).append(s)
+            val = '+'.join(f'{p}={info.get(s, {}).get(p)}' for p in parts)
+            groups.setdefault(val, []).append(s)
     os.makedirs(args.out_dir, exist_ok=True)
     rows, rank_rows = [], []
     if not scenes_all:

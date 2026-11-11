@@ -1,0 +1,17 @@
+code: L1
+family: L
+name: two-lane cut-in from beyond an adjacent car
+nhtsa: changing lanes, same direction
+site: straight3
+ego: straight
+conflict: changes two lanes into the ego's lane
+occluder: [O-AJ]
+c5: no_lateral
+na_conditions: []
+ego_speed: [10.0, 14.0]
+conflict_slower: [4.0, 6.0]   # V speed = ego - this (the ego closes in after the cut)
+cut_gap_m: [14.0, 22.0]      # V ahead of the ego when it enters the ego lane (PET <= ~2 s); far enough for O to sit on the sight line
+lane_change_s: [2.0, 2.6]    # brisk two-lane cut-in; 2.5-3.5 s exposed V too early (C1 runs 12-13 frames)
+# O rides on the ego->V sight line: lead = V lead x (O lane offset / V lane offset), speed keeps the ratio
+n_other_peers: [0, 2]
+connected_occluder_prob: 0.25

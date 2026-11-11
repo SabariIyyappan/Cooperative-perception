@@ -1,0 +1,16 @@
+code: X3
+family: X
+name: masked far lane (car stopped in the near lane)
+nhtsa: straight crossing paths (SCP)
+site: crossing
+ego: straight
+conflict: straight in the far lane of a multi-lane cross road
+occluder: [O-ST]
+c5: stop
+na_conditions: []
+ego_speed: [8.0, 12.0]
+conflict_speed: [8.0, 12.0]
+offset_s: [-0.8, 0.8]
+occluder_back_m: [0.5, 4.0]   # stopped at the line in the neighbour lane
+n_other_peers: [0, 2]
+connected_occluder_prob: 0.25

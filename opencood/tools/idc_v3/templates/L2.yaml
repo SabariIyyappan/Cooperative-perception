@@ -1,0 +1,18 @@
+code: L2
+family: L
+name: cut-in from in front of a car it is leading in the adjacent lane
+nhtsa: changing lanes, same direction
+site: straight2
+ego: straight
+conflict: cuts in from the adjacent lane, hidden by the car behind it in that lane
+occluder: [O-AJ]
+c5: no_lateral
+na_conditions: []
+ego_speed: [10.0, 14.0]
+conflict_slower: [4.0, 6.0]
+cut_gap_m: [14.0, 22.0]
+lane_change_s: [1.8, 2.6]
+tail_gap_m: [1.5, 3.0]         # O tails V in the adjacent lane (bumper to bumper)
+n_other_peers: [0, 2]
+connected_occluder_prob: 0.25
+lane_offset_m: [0.4, 0.6]     # V rides this far towards the far edge of its lane, O 0.3 m towards the ego (normal in-lane positions)

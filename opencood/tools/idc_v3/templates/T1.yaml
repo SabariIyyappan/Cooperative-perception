@@ -1,0 +1,16 @@
+code: T1
+family: T
+name: unprotected left turn, hidden by an oncoming left-turner
+nhtsa: left turn across path, opposite direction (LTAP/OD)
+site: left_turn
+ego: left
+conflict: oncoming straight
+occluder: [O-ST]
+c5: stop
+na_conditions: []
+ego_speed: [6.0, 9.0]
+conflict_speed: [8.0, 12.0]
+offset_s: [-0.8, 0.8]
+occluder_back_m: [-3.0, 2.0]  # negative: already inside the junction, waiting to turn
+n_other_peers: [0, 2]
+connected_occluder_prob: 0.25

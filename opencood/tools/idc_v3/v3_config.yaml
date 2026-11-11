@@ -24,8 +24,9 @@ exclude_cavs: true       # connected cars are never IDC objects nor counted in r
 tier2_peers: 2           # tier 2 = exactly this many peers see the object
 
 # ---------------------------------------------------------------- scene acceptance (brief §4.2 step 7)
+map_block_share: 0.85        # map geometry (O-GE) is exact and gap-free, so a lower planned share suffices
 min_c1_window_frames: 15     # C1 must hold for at least 1.5 s
-occluder_block_share: 0.8    # planned occluder blocks the ego->V sight lines for this share of the window
+occluder_block_share: 0.95   # planned occluders block the ego->V sight lines for this share of rays (0.8 left V visible: 3 points suffice)
 critical_window_s: [4.0, 1.5]  # seconds before the conflict
 
 # ---------------------------------------------------------------- metrics (brief §3)
@@ -37,3 +38,11 @@ earliness_early_s: 2.0
 crit_weights: [10, 50, 100]  # pre-registered 2026-11-10 (DECISIONS §2), before any v3 result
 bootstrap_reps: 2000
 bootstrap_seed: 303
+
+# ---------------------------------------------------------------- recording (brief §1; DECISIONS §4)
+lidar_overrides:
+  dropoff_general_rate: 0.1    # measured: OPV2V returns ~90 % of beams on every ring (v2 default 0.3 gave 70 %)
+towns: [Town03, Town04, Town05, Town10HD]   # OPV2V towns in the 0.9.12 image (test uses Town04/05/10HD)
+background:
+  near_r_m: [10.0, 150.0]      # background traffic spawned at this distance from the ego (OPV2V-like density)
+  n: [30, 60]                  # 40-80 gave 19 objects per frame vs OPV2V 14 (Town05 check)

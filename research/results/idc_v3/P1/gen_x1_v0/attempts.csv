@@ -1,0 +1,13 @@
+time,template,matched_set,condition,layout_seed,variant_try,rc,decision,reason,labelled,c1_run,window_counts,seq,town,occ_share,peer_modes,wall_s,size_mb
+2026-11-10 14:31:40,X1,1,C2,10100,0,5,nopeer,NOPEER no peer with a clear sight line to V (C2),,,,,,,,32,
+2026-11-10 14:37:32,X1,1,C2,10100,1,5,nopeer,NOPEER no peer with a clear sight line to V (C2),,,,,,,,21,
+2026-11-10 14:43:29,X1,1,C2,10100,2,5,nopeer,NOPEER no peer with a clear sight line to V (C2),,,,,,,,26,
+2026-11-10 14:51:49,X1,1,C4,10100,0,0,accept,,C4,0,"{'C4': 17, 'bg': 25}",.............................................444444444444444.44............................,Town05,0.993,behind_conflict|follow_ego,170,270
+2026-11-10 15:00:16,X1,1,C5,10100,0,0,accept,,C4,0,"{'C4': 16, 'bg': 25}",.............................................444444444444.4444.............................,Town05,0.993,behind_conflict|follow_ego,127,270
+2026-11-10 15:08:54,X1,2,C1,10200,0,0,reject,"longest run C0 (target C1: 5 frames, need 15)",C0,5,"{'C0': 12, 'C1': 5, 'C3': 11, 'bg': 16}",....................................00000000000011111331133113311333333333333333...........,Town05,1.0,behind_conflict,99,180
+2026-11-10 15:16:45,X1,2,C1,10201,0,3,nolayout,NOLAYOUT no X1 layout reached the occlusion target,,,,,,,,201,
+2026-11-10 15:24:47,X1,2,C1,10202,0,3,nolayout,NOLAYOUT no X1 layout reached the occlusion target,,,,,,,,152,
+2026-11-10 15:34:07,X1,2,C1,10203,0,0,reject,background collision at 000248,C1,22,"{'C1': 22, 'C2': 2, 'C3': 14, 'C4': 2, 'bg': 13}",.................................4411111111111111111111113322333133333333333333333.........,Town03,1.0,oncoming_ego|follow_ego,230,271
+2026-11-10 15:47:20,X1,2,C1,10204,0,0,reject,validation: 8 teleports,C3,5,"{'C0': 10, 'C1': 5, 'C3': 12, 'bg': 19}",.......................................000000000011111331113331133333333333333333333.......,Town10HD,0.956,behind_conflict,325,171
+2026-11-10 15:55:36,X1,2,C1,10205,0,0,accept,,C3,16,"{'C1': 16, 'C3': 18, 'C4': 17}",...............444444444444444444444411111111111111113311133333333333333333333333333.......,Town04,0.97,cross_far|follow_ego|follow_ego,224,363
+2026-11-10 16:07:16,X1,2,C2,10205,0,0,reject,"longest run C3 (target C2: 16 frames, need 15)",C3,0,"{'C2': 16, 'C3': 19, 'C4': 5, 'bg': 12}",...............4444444444............22222222222222223322333333333333333333333333333.......,Town04,0.97,cross_far|oncoming_ego|follow_ego|follow_ego,215,453

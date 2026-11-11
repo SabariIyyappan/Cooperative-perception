@@ -1,0 +1,16 @@
+code: M1
+family: M
+name: right turn into the ego's lane
+nhtsa: right turn into path (RTIP)
+site: right_merge
+ego: straight
+conflict: right turn from a side road into the ego's lane
+occluder: [O-PK, O-GE]
+c5: stop
+na_conditions: []
+ego_speed: [8.0, 12.0]
+conflict_speed: [5.0, 8.0]
+offset_s: [-1.2, 0.3]         # V reaches the merge point slightly before the ego
+occluder_back_m: [4.0, 18.0]
+n_other_peers: [0, 2]
+connected_occluder_prob: 0.25

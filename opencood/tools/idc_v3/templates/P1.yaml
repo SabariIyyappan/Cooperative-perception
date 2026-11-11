@@ -1,0 +1,18 @@
+code: P1
+family: P
+name: pull-out from a row of parked cars
+nhtsa: vehicle(s) not making a manoeuvre - opposite / parking manoeuvre (entering roadway)
+site: straight2
+ego: straight
+conflict: pulls out of the right-lane parking row into the ego's lane
+occluder: [O-PK]
+c5: stay
+na_conditions: []
+ego_speed: [8.0, 11.0]
+conflict_speed: [4.0, 6.0]
+pull_s: [2.0, 2.8]
+pull_gap_m: [3.0, 8.0]        # V ahead of the ego's front when it is fully in the ego's lane
+row_gap_m: [0.6, 1.2]
+n_other_peers: [0, 2]
+connected_occluder_prob: 0.25
+lane_offset_m: [0.3, 0.5]     # V parked this much tighter to the curb than the row (row 0.2 m out towards the ego lane)

@@ -1,0 +1,18 @@
+code: T2
+family: T
+name: hidden follower turns left in front of the ego
+nhtsa: left turn across path, opposite direction (LTAP/OD)
+site: follower_left
+ego: straight
+conflict: oncoming, turns left behind an oncoming car
+occluder: [O-HF]
+c5: stop
+na_conditions: []
+ego_speed: [8.0, 11.0]
+conflict_speed: [6.0, 9.0]
+offset_s: [-0.8, 0.8]
+follower_gap_m: [4.0, 8.0]    # V tailgates O (front bumper to O rear bumper)
+conflict_bps: [vehicle.mini.cooper_s, vehicle.nissan.micra, vehicle.audi.a2, vehicle.citroen.c3, vehicle.seat.leon, vehicle.toyota.prius]
+n_other_peers: [0, 2]
+connected_occluder_prob: 0.25
+lane_offset_m: [0.5, 0.7]     # V rides this far towards the outer edge of its lane (away from the ego) until 1 s before the junction

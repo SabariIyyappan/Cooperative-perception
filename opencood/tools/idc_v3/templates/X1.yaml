@@ -1,0 +1,16 @@
+code: X1
+family: X
+name: straight crossing, parked occluder
+nhtsa: straight crossing paths (SCP)
+site: crossing              # junction_pairs kind
+ego: straight
+conflict: straight from a side road
+occluder: [O-PK]
+c5: stop                    # V stops before the conflict zone
+na_conditions: []
+ego_speed: [8.0, 12.0]
+conflict_speed: [8.0, 12.0]
+offset_s: [-0.8, 0.8]       # V reaches the conflict point offset_s after the ego
+occluder_back_m: [4.0, 22.0]
+n_other_peers: [0, 2]
+connected_occluder_prob: 0.25

@@ -1,0 +1,15 @@
+code: R1
+family: R
+name: lead car cuts out and reveals a stopped car
+nhtsa: lead vehicle stopped (LVS)
+site: straight2
+ego: straight
+conflict: stopped in the ego's lane
+occluder: [O-LD]
+c5: drive_off
+na_conditions: [C4]           # a stopped car on the ego's lane always interacts; no timing shift removes it
+ego_speed: [9.0, 13.0]
+lead_headway_s: [0.8, 1.2]
+lane_change_s: [1.6, 2.0]
+n_other_peers: [0, 2]
+connected_occluder_prob: 0.25

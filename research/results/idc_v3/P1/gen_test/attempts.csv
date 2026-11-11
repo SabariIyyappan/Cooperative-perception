@@ -1,0 +1,5 @@
+time,template,matched_set,condition,layout_seed,variant_try,rc,decision,reason,labelled,c1_run,window_counts,seq,town,occ_share,peer_modes,wall_s,size_mb
+2026-11-10 14:09:24,X1,1,C1,10100,0,0,accept,,bg,16,"{'C0': 3, 'C1': 16, 'C2': 1, 'C3': 13, 'bg': 22}",..........................................00011111111111131111333233333333333333333........,Town05,0.993,behind_conflict|follow_ego,109,270
+2026-11-10 14:13:30,X1,1,C2,10100,0,4,n/a,NOTAPPLICABLE no peer with a clear sight line to V,,,,,,,,13,
+2026-11-10 14:17:47,X1,1,C3,10100,0,0,accept,,C3,8,"{'C0': 3, 'C1': 8, 'C3': 23, 'bg': 22}",..........................................00011111111333333333333333333333333333333........,Town05,0.993,behind_conflict|follow_ego,107,269
+2026-11-10 14:23:08,X1,1,C4,10100,0,0,reject,"longest run bg (target C4: 17 frames, need 15)",bg,0,"{'C4': 17, 'bg': 25}",.............................................444444444444444.44............................,Town05,0.993,behind_conflict|follow_ego,110,270
