@@ -1,0 +1,87 @@
+combined 9 scenes, 819 frames -> ../results/idc_v3/P3/dryrun
+resuming best validation model at epoch 25
+Dataset dir: /home/wencen/cav_research/data/idc_v3/dev_suite
+[fusion_noBA std=0] 0/909 3s
+[fusion_noBA std=0] 100/909 30s
+[fusion_noBA std=0] 200/909 59s
+[fusion_noBA std=0] 300/909 80s
+[fusion_noBA std=0] 400/909 102s
+[fusion_noBA std=0] 500/909 143s
+[fusion_noBA std=0] 600/909 173s
+[fusion_noBA std=0] 700/909 218s
+[fusion_noBA std=0] 800/909 251s
+[fusion_noBA std=0] 900/909 269s
+The Average Precision at IOU 0.3 is 0.82, The Average Precision at IOU 0.5 is 0.80, The Average Precision at IOU 0.7 is 0.73
+[fusion_noBA std=0] done in 271s AP30/50/70 = 0.8218/0.8032/0.7300
+/home/wencen/miniconda3/envs/coalign/lib/python3.8/site-packages/torch/nn/modules/conv.py:459: UserWarning: Applied workaround for CuDNN issue, install nvrtc.so (Triggered internally at ../aten/src/ATen/native/cudnn/Conv_v8.cpp:80.)
+  return F.conv2d(input, weight, bias, self.stride,
+/home/wencen/miniconda3/envs/coalign/lib/python3.8/site-packages/shapely/set_operations.py:133: RuntimeWarning: invalid value encountered in intersection
+  return lib.intersection(a, b, **kwargs)
+resuming best validation model at epoch 25
+Dataset dir: /home/wencen/cav_research/data/idc_v3/dev_suite
+[ego_only std=0] 0/909 2s
+[ego_only std=0] 100/909 21s
+[ego_only std=0] 200/909 48s
+[ego_only std=0] 300/909 70s
+[ego_only std=0] 400/909 91s
+[ego_only std=0] 500/909 125s
+[ego_only std=0] 600/909 154s
+[ego_only std=0] 700/909 206s
+[ego_only std=0] 800/909 254s
+[ego_only std=0] 900/909 282s
+The Average Precision at IOU 0.3 is 0.66, The Average Precision at IOU 0.5 is 0.64, The Average Precision at IOU 0.7 is 0.57
+[ego_only std=0] done in 287s AP30/50/70 = 0.6553/0.6433/0.5683
+/home/wencen/miniconda3/envs/coalign/lib/python3.8/site-packages/torch/nn/modules/conv.py:459: UserWarning: Applied workaround for CuDNN issue, install nvrtc.so (Triggered internally at ../aten/src/ATen/native/cudnn/Conv_v8.cpp:80.)
+  return F.conv2d(input, weight, bias, self.stride,
+/home/wencen/miniconda3/envs/coalign/lib/python3.8/site-packages/shapely/set_operations.py:133: RuntimeWarning: invalid value encountered in intersection
+  return lib.intersection(a, b, **kwargs)
+=========Those modules have trainable component=========
+encoder_m1
+backbone_m1
+shrinker_m1
+cls_head
+reg_head
+dir_head
+
+=========Those modules have untrainable component=========
+
+
+resuming best validation model at epoch 15
+------ Loading Checkpoint ------
+Dataset dir: /home/wencen/cav_research/data/idc_v3/dev_suite
+len: 909
+len: 909
+/home/wencen/miniconda3/envs/coalign/lib/python3.8/site-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+[attfuse fusion native] 0/909 3s
+[attfuse fusion native] 200/909 66s
+[attfuse fusion native] 400/909 116s
+[attfuse fusion native] 600/909 185s
+/home/wencen/miniconda3/envs/coalign/lib/python3.8/site-packages/torch/nn/modules/conv.py:459: UserWarning: Applied workaround for CuDNN issue, install nvrtc.so (Triggered internally at ../aten/src/ATen/native/cudnn/Conv_v8.cpp:80.)
+  return F.conv2d(input, weight, bias, self.stride,
+/home/wencen/miniconda3/envs/coalign/lib/python3.8/site-packages/shapely/set_operations.py:133: RuntimeWarning: invalid value encountered in intersection
+  return lib.intersection(a, b, **kwargs)
+Traceback (most recent call last):
+  File "opencood/tools/idc_bench/run_bench_heal.py", line 227, in <module>
+    main()
+  File "opencood/tools/idc_bench/run_bench_heal.py", line 223, in main
+    {'detect': detect, 'detect_native': detect_native, 'merge': merge}[args.cmd](args)
+  File "opencood/tools/idc_bench/run_bench_heal.py", line 145, in detect_native
+    out = inference_utils.inference_intermediate_fusion(batch, model, ds)
+  File "/home/wencen/cav_research/tools/HEAL/opencood/tools/inference_utils.py", line 173, in inference_intermediate_fusion
+    return_dict = inference_early_fusion(batch_data, model, dataset)
+  File "/home/wencen/cav_research/tools/HEAL/opencood/tools/inference_utils.py", line 142, in inference_early_fusion
+    output_dict['ego'] = model(cav_content)
+  File "/home/wencen/miniconda3/envs/coalign/lib/python3.8/site-packages/torch/nn/modules/module.py", line 1501, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/wencen/cav_research/tools/HEAL/opencood/models/heter_model_baseline.py", line 223, in forward
+    fused_feature = self.fusion_net(heter_feature_2d, record_len, affine_matrix)
+  File "/home/wencen/miniconda3/envs/coalign/lib/python3.8/site-packages/torch/nn/modules/module.py", line 1501, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/wencen/cav_research/tools/HEAL/opencood/models/fuse_modules/fusion_in_one.py", line 146, in forward
+    h = self.att(x, x, x)
+  File "/home/wencen/miniconda3/envs/coalign/lib/python3.8/site-packages/torch/nn/modules/module.py", line 1501, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/wencen/cav_research/tools/HEAL/opencood/models/fuse_modules/fusion_in_one.py", line 42, in forward
+    score = torch.bmm(query, key.transpose(1, 2)) / self.sqrt_dim
+torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 256.00 MiB (GPU 0; 7.59 GiB total capacity; 1.49 GiB already allocated; 705.69 MiB free; 1.78 GiB reserved in total by PyTorch) If reserved memory is >> allocated memory try setting max_split_size_mb to avoid fragmentation.  See documentation for Memory Management and PYTORCH_CUDA_ALLOC_CONF

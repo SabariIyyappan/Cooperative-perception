@@ -19,8 +19,9 @@ Metrics per model (and per group of scenes), each with a 95 % bootstrap interval
   rec_peeronly_<crit> recall on non-CAV objects hidden from the ego and seen by >= 1 peer (ARCV-style)
   rec_<C>_<crit>     recall per labelled condition C1..C4 (all objects) and rec_conflict_<C> (staged conflict vehicle)
   rec_all_<crit>     recall over every non-CAV object-frame
-  early_med_s, early_share   per IDC event (scene, id): lead = interaction time - first stable detection
-                     (matched in `earliness_persist_frames` consecutive frames, crit earliness_crit); never = -inf
+  early_med_s, early_share   per IDC event (scene, id): lead = interaction time - first stable detection at or
+                     after the event's first IDC frame (matched in `earliness_persist_frames` consecutive frames,
+                     crit earliness_crit); never = -inf
   idc_share          share of non-CAV GT object-frames in the dump that are IDC (measured, never padded)
 Ranking agreement: Kendall tau between model rankings by ap_iou0.7 and by each IDC metric, with bootstrap CI.
 
@@ -88,8 +89,22 @@ def voc_ap(scores, tp_w, is_fp, total_w):
     prec = tpc / np.maximum(tpc + np.cumsum(fp), 1e-12)
     mrec = np.r_[0.0, rec, 1.0]
     mpre = np.r_[0.0, prec, 0.0]
-    for i in range(len(mpre) - 2, -1, -1):
-        mpre[i] = max(mpre[i], mpre[i + 1])
+    mpre = np.maximum.accumulate(mpre[::-1])[::-1]
+    idx = np.where(mrec[1:] != mrec[:-1])[0] + 1
+    return float(np.sum((mrec[idx] - mrec[idx - 1]) * mpre[idx]))
+
+
+def voc_ap_sorted(tpw, fp, w, total_w):
+    """voc_ap on predictions already sorted by descending score, each scaled by a scene multiplicity w."""
+    if total_w <= 0:
+        return math.nan
+    if len(tpw) == 0:
+        return 0.0
+    tpc = np.cumsum((tpw > 0) * w)
+    rec = np.cumsum(tpw * w) / total_w
+    prec = tpc / np.maximum(tpc + np.cumsum(fp * w), 1e-12)
+    mrec = np.r_[0.0, rec, 1.0]
+    mpre = np.maximum.accumulate(np.r_[0.0, prec, 0.0][::-1])[::-1]
     idx = np.where(mrec[1:] != mrec[:-1])[0] + 1
     return float(np.sum((mrec[idx] - mrec[idx - 1]) * mpre[idx]))
 
@@ -205,17 +220,21 @@ def scene_events(tb, labels_frames, scene, crit, thr, persist):
     times = np.array([t for _, t in tb.frames])
     order = [int(k) for k in np.argsort(times) if np.isfinite(times[k])]
     events = defaultdict(list)          # id -> interaction times (absolute)
+    first = {}                          # id -> time of the event's first IDC frame
     for fi, (ts, t) in enumerate(tb.frames):
         if (scene, ts) not in labels_frames:
             continue
         for r in labels_frames[(scene, ts)]['objects']:
             if r['idc'] and math.isfinite(r['t_int']):
                 events[r['id']].append(t + r['t_int'])
+                first[r['id']] = min(first.get(r['id'], math.inf), t)
     leads = []
     for oid, tint in events.items():
         t_i = float(np.median(tint))
         run, onset = 0, None
         for k in order:
+            if times[k] < first[oid]:
+                continue                # detections before the event (V not yet critical) do not count
             if times[k] > t_i:
                 break
             run = run + 1 if det.get((int(k), oid), -1.0) >= thr else 0
@@ -270,14 +289,60 @@ def aggregate(per, scenes, early_s):
 
 
 def bootstrap(per_by_model, scenes, reps, seed, early_s):
+    """Scene bootstrap. A resample is a vector of scene multiplicities; AP inputs are concatenated and sorted once
+    per model and metric, so each resample is a few weighted cumulative sums (same values as aggregate() on the
+    resampled scene list, up to the order of exactly tied scores)."""
     rng = np.random.default_rng(seed)
     scenes = list(scenes)
+    n = len(scenes)
     samples = defaultdict(lambda: defaultdict(list))
+    if not n or not reps:
+        return samples
+    pre = {}
+    for model, per in per_by_model.items():
+        pm = {}
+        for m, (kind, _) in per[scenes[0]].items():
+            if kind == 'ap':
+                parts = [per[s][m][1] for s in scenes]
+                sc = np.concatenate([np.asarray(p[0], dtype=np.float64) for p in parts])
+                o = np.argsort(-sc, kind='stable')
+                sidx = np.concatenate([np.full(len(p[0]), i) for i, p in enumerate(parts)]).astype(np.int64)[o]
+                tpw = np.concatenate([np.asarray(p[1], dtype=np.float64) for p in parts])[o]
+                fp = np.concatenate([np.asarray(p[2], dtype=np.float64) for p in parts])[o]
+                pm[m] = ('ap', sidx, tpw, fp, np.array([p[3] for p in parts], dtype=np.float64))
+            elif kind == 'rec':
+                pm[m] = ('rec', np.array([per[s][m][1][0] for s in scenes], dtype=np.float64),
+                         np.array([per[s][m][1][1] for s in scenes], dtype=np.float64))
+            else:
+                leads = [np.asarray(per[s][m][1], dtype=np.float64) for s in scenes]
+                pm[m] = ('early', np.concatenate(leads) if leads else np.zeros(0),
+                         np.concatenate([np.full(len(l), i) for i, l in enumerate(leads)]).astype(np.int64))
+        pre[model] = pm
     for _ in range(reps):
-        pick = [scenes[i] for i in rng.integers(0, len(scenes), len(scenes))]
-        for model, per in per_by_model.items():
-            for k, v in aggregate(per, pick, early_s).items():
-                samples[model][k].append(v)
+        cnt = np.bincount(rng.integers(0, n, n), minlength=n).astype(np.float64)
+        for model, pm in pre.items():
+            out = samples[model]
+            for m, v in pm.items():
+                if v[0] == 'ap':
+                    out[m].append(voc_ap_sorted(v[2], v[3], cnt[v[1]], float(cnt @ v[4])))
+                elif v[0] == 'rec':
+                    tot = float(cnt @ v[2])
+                    out[m].append(float(cnt @ v[1]) / tot if tot else math.nan)
+                else:
+                    w = cnt[v[2]]
+                    k = w.sum()
+                    if k:
+                        order = np.argsort(v[1])
+                        cw = np.cumsum(w[order])
+                        med = float(v[1][order][np.searchsorted(cw, k / 2.0)]) if k % 2 else \
+                            0.5 * (v[1][order][np.searchsorted(cw, k / 2.0)] +
+                                   v[1][order][np.searchsorted(cw, k / 2.0 + 1)])
+                        out['early_med_s'].append(float(med))
+                        out['early_share'].append(float(w @ (v[1] >= early_s)) / k)
+                    else:
+                        out['early_med_s'].append(math.nan)
+                        out['early_share'].append(math.nan)
+                    out['n_events'].append(int(k))
     return samples
 
 

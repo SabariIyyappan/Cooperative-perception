@@ -1,0 +1,6 @@
+group,metric,tau_vs_ap70,lo,hi,n_models
+all,idcap_iou0.5,1.0,nan,nan,3
+all,idcap_cd2.0,1.0,nan,nan,3
+all,rec_idc_iou0.5,1.0,nan,nan,3
+all,rec_idc_cd2.0,1.0,nan,nan,3
+all,early_share,nan,nan,nan,3

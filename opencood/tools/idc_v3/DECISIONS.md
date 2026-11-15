@@ -181,3 +181,32 @@ pilot runs, so that a matched set is never built by two code versions.
 - **Roof rays (2026-11-10):** the sight test also samples V at 95 % of its height. In a T1 test the LiDAR (1.9 m)
   put 3–5 points on V's roof over a queue of 1.85 m SUVs (planned 0.97 blocked with targets ≤ 1.2 m). Under τ = 3
   that already means "the ego sees V".
+
+## 7. Earliness counts from the start of the IDC event (2026-11-10, before any suite result)
+The audit dry run on the 9 template test scenes found that the first definition counted stable detections from any
+earlier frame. Ego-only CoAlign had IDC recall 0.04 but 89 % "early" events, because V was often detected while
+still visible far away and then lost behind the occluder. Earliness now searches for the first stable detection
+at or after the event's first IDC frame. This is a definition fix found in testing; no suite result has been
+seen. The test scenes are not part of the suite.
+
+## 8. Pilot generation and audit run (2026-11-11 to 2026-11-15)
+- **Resume skips logged attempts:** an attempt (template, set, condition, layout seed, variant try) that is already
+  in `attempts.csv` as reject, nolayout, n/a or nopeer is not rerun. Building is deterministic given the seed and
+  draw, so a rerun reproduces the same rejection (seen on restart: X1 set 1 C3 and M1 set 1 C3 rejected again with
+  identical runs). Accepted scenes were already skipped.
+- **Deterministic retries limit C3 and C4:** the variant tries of one matched set reuse the C1 layout, so a map
+  geometry that leaks a C1 stretch into C3, or a timing shift that keeps the PET hit in C4, fails all three tries.
+  Gaps in the suite: M1 C3 0/5, T1 C2 0/3 and C4 0/3, T2 C4 1/5, L2 C3 1/3, X3 C3 and C4 1/3. Fix for the full
+  splits: let C3 and C4 tries also vary the occluder shift and the V timing offset.
+- **Suite size:** 176 accepted scenes (47 C1) instead of about 250. Five templates hit the layout-try limit on some
+  matched sets (no accepted C1 in 6 layouts), so those sets are missing as a whole.
+- **Laptop sleep:** the system suspended during the DiscoNet run (2026-11-12 16:49), and the CUDA process never
+  resumed. The audit is run under `systemd-inhibit --what=sleep:idle:handle-lid-switch`.
+- **Bootstrap speed (no change to values):** a resample is a vector of scene multiplicities; AP inputs are sorted
+  once per model and metric, and each resample is a weighted cumulative sum. On the dry run it matched the old
+  resample-and-concatenate code to 4e-7 (`voc_ap`'s precision envelope is now `np.maximum.accumulate`). The old
+  code needed more than 3 h for the 8-model table without finishing.
+- **Model-side environment check:** CoAlign w/o BA has AP@0.7 0.786 on the 8 plain v3 scenes, against 0.915 on
+  OPV2V test. That misses the brief's 5-point target. The traffic statistics match (G1 report), so the gap is in
+  the scenes themselves (CARLA 0.9.12, towns, hidden-car share). All conditions share this environment, so
+  within-suite contrasts are unaffected. Absolute AP values are not comparable to published OPV2V numbers.

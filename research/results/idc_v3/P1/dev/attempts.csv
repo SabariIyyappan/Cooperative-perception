@@ -23,3 +23,4 @@ time,template,matched_set,condition,layout_seed,variant_try,rc,decision,reason,l
 2026-11-10 17:51:46,L1,2,C1,70200,0,3,nolayout,NOLAYOUT no straight3 site in Carla/Maps/Town10HD,,,,,,,,0,
 2026-11-10 17:51:49,L1,2,C1,70201,0,3,nolayout,NOLAYOUT no straight3 site in Carla/Maps/Town03,,,,,,,,3,
 2026-11-10 17:53:06,L1,2,C1,70202,0,0,reject,"target C1 run 13 (need 15), longest C4, C1 run 13",C4,13,"{'C1': 13, 'C3': 19, 'C4': 24}",..44444444444444444444444444444444444444444411111111111113333333333333333333333333333333333,Town05,1.0,ahead_ego,76,181
+2026-11-10 18:00:45,L1,2,C1,70203,0,0,accept,,C4,15,"{'C1': 15, 'C3': 17, 'C4': 24}",4444444444444444444444444444444444444444444411111111111111133333333333333333333333333333333,Town04,1.0,follow_ego,77,182

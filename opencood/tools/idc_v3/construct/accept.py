@@ -224,11 +224,17 @@ def log_row(path, row):
         w.writerow({k: row.get(k, '') for k in LOG_COLS})
 
 
+PREV = {}                                                   # (template, set, cond, seed, try) -> decision
+
+
 def try_scene(args, cfg, template, mset, cond, seed, vtry, log):
     name = '%s_m%03d_%s' % (template, mset, cond)
     final = os.path.join(args.suite, name)
     if os.path.isfile(os.path.join(final, 'scenario_meta.yaml')):
         return 'exists'
+    prev = PREV.get((template, str(mset), cond, str(seed), str(vtry)))
+    if prev in ('reject', 'nolayout', 'n/a', 'nopeer'):       # same seed and draw already tried: deterministic, skip
+        return prev
     if shutil.disk_usage(args.suite).free / 2 ** 30 < args.min_free_gb:
         raise SystemExit('disk below %d GB free: stopping' % args.min_free_gb)
     carla_up()
@@ -305,6 +311,9 @@ def main():
     for d in (args.suite, args.staging, args.log_dir):
         os.makedirs(d, exist_ok=True)
     log = os.path.join(args.log_dir, 'attempts.csv')
+    if os.path.isfile(log):                                 # resume: remember earlier outcomes per attempt
+        for r in csv.DictReader(open(log)):
+            PREV[(r['template'], r['matched_set'], r['condition'], r['layout_seed'], r['variant_try'])] = r['decision']
     for template in args.templates:
         for mset in parse_sets(args.sets):
             base = TEMPLATE_BASE[template] + 100 * mset

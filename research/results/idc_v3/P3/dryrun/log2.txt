@@ -1,0 +1,23 @@
+resuming best validation model at epoch 25
+Dataset dir: /home/wencen/cav_research/data/idc_v3/dev_suite
+[fusion_noBA std=0] 0/909 2s
+[fusion_noBA std=0] 100/909 34s
+[fusion_noBA std=0] 200/909 76s
+[fusion_noBA std=0] 300/909 106s
+[fusion_noBA std=0] 400/909 131s
+[fusion_noBA std=0] 500/909 163s
+[fusion_noBA std=0] 600/909 185s
+[fusion_noBA std=0] 700/909 224s
+[fusion_noBA std=0] 800/909 255s
+[fusion_noBA std=0] 900/909 272s
+The Average Precision at IOU 0.3 is 0.79, The Average Precision at IOU 0.5 is 0.78, The Average Precision at IOU 0.7 is 0.71
+[fusion_noBA std=0] done in 274s AP30/50/70 = 0.7932/0.7777/0.7073
+/home/wencen/miniconda3/envs/coalign/lib/python3.8/site-packages/torch/nn/modules/conv.py:459: UserWarning: Applied workaround for CuDNN issue, install nvrtc.so (Triggered internally at ../aten/src/ATen/native/cudnn/Conv_v8.cpp:80.)
+  return F.conv2d(input, weight, bias, self.stride,
+/home/wencen/miniconda3/envs/coalign/lib/python3.8/site-packages/shapely/set_operations.py:133: RuntimeWarning: invalid value encountered in intersection
+  return lib.intersection(a, b, **kwargs)
+ego_only: 90 dump frames without labels (standard AP only)
+fusion_noBA: 90 dump frames without labels (standard AP only)
+fusion_noBA_target0: 90 dump frames without labels (standard AP only)
+3 models, 9 scenes -> ../results/idc_v3/P3/dryrun/metrics
+DRYRUN DONE

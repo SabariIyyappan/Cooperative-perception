@@ -9,11 +9,11 @@ O=../results/idc_v3/P3
 D=$O/dumps
 MD=opencood/logs/opv2v_coalign_woba_withnoise_2023_02_10_13_46_05
 mkdir -p $D $O/heal $O/logs
-docker stop carla912 >/dev/null 2>&1 || true
+docker stop carla912 carla912b >/dev/null 2>&1 || true   # free the GPU (8 GB) for the detectors
 
 # 0. labels and visibility of the suite (from the acceptance caches)
 python opencood/tools/idc_v3/suite_tools.py combine --suite $S --caches ../results/idc_v3/P1/gen/cache \
-    ../results/idc_v3/P2/gen/cache --out_dir $O > $O/logs/combine.txt 2>&1
+    ../results/idc_v3/P2/gen_a/cache ../results/idc_v3/P2/gen_b/cache --out_dir $O > $O/logs/combine.txt 2>&1
 
 run() { local log=$1; shift; [ -f $O/logs/$log.done ] && return 0
         python "$@" > $O/logs/$log.txt 2>&1 && touch $O/logs/$log.done; }
