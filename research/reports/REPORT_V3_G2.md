@@ -53,7 +53,7 @@ Clean suite, all 176 scenes. Recall at IoU 0.5.
 
 **What the 2 m centre-distance criterion adds:**
 - Measured by centre distance, HEAL models find 73–97 % of IDC cars, so they *know something is there*.
-- Most of their boxes miss IoU 0.5, so the box is wrong.
+- Most of their boxes miss IoU 0.5 because the heading is wrong (section 6).
 - The gap is largest in the X family (crossing traffic) and the T family (left turns), where V crosses the ego's
   view:
 
@@ -141,6 +141,47 @@ All rows are CoAlign w/o BA on the clean suite plus one impairment.
   only 32–57 % of its IDC recall.
 - **Peer drop:** losing a single peer is invisible to AP and removes most IDC detections.
 
+## 6. Box check: three HEAL models turn peer-only boxes by the peer's angle
+
+Added 2026-11-25. Every detection within 2 m of a car, at score ≥ 0.2, compared with the true box. Heading is the
+box's long axis, so the error is in 0–90°.
+
+**On the v3 suite:**
+- Centre and size are right for every model. Among IDC hits, the median centre error is 0.2–0.7 m, and length and
+  width errors are under 0.25 m.
+- Only the heading is wrong, and only for cars that one peer sees. Cars the ego sees get the right heading in every
+  model (median ≤ 3°).
+
+Median heading error of single-peer cars (IDC cars on the v3 suite; cars seen by exactly one peer and not by the ego
+on OPV2V test), by how far the witness peer is turned relative to the ego:
+
+| Dataset, peer angle | F-Cooper | AttFuse | DiscoNet | CoBEVT | CoAlign |
+|---|---|---|---|---|---|
+| v3, 0–20° | 1.5° | 1.9° | 1.7° | 2.0° | 1.4° |
+| v3, 20–70° | 47° | 42° | 52° | 21° | 6° |
+| v3, 70–90° | **87°** (85 % > 45°) | **88°** (95 %) | **87°** (92 %) | 3° (0 %) | 2° (0 %) |
+| OPV2V test, 0–20° | 2.6° | 2.4° | 2.5° | 2.1° | 1.7° |
+| OPV2V test, 20–70° | 29° | 26° | 27° | 8° | 6° |
+| OPV2V test, 70–90° (n = 11–17) | **77°** (76 %) | **75°** (82 %) | **74°** (56 %) | 3° (0 %) | 2° (0 %) |
+
+**Reading:**
+- For F-Cooper, AttFuse and DiscoNet, the heading error is about the angle between the witness peer and the ego.
+  The peer's features are placed correctly on the ego's map, but the box heading is decoded in the peer's frame.
+- **A model issue, not our scenes.** The same happens on OPV2V test (HEAL native dumps from S2 E5).
+- **Not our transform either:**
+  - box positions are right;
+  - HEAL's pairwise transform equals the logged poses (`REPORT_S2_idc_bench_G2_final.md` R3);
+  - CoBEVT, run through the same pipeline, is right.
+- **Why AP misses it:** on OPV2V test only 11–17 of about 1,000 single-peer cars have a witness turned more than
+  70°, and most cars are also seen by the ego.
+- **Effect on the results:**
+  - F-Cooper's IDC recall of 0.97 at 2 m is real: the location is right.
+  - On crossing streets, most of those boxes point along the ego's lane, so a planner would predict the wrong path.
+  - This explains most of the X and T family drop in section 2.
+  - Among the models tested, CoAlign is the best choice and CoBEVT the second.
+
+Scripts: `results/idc_v3/P3/boxcheck/{boxcheck,peeryaw,opv2v_yaw}.py` (run in the `coalign` env).
+
 ## Limits
 
 - **Absolute AP:** CoAlign scores AP@0.7 0.786 on plain v3 scenes against 0.915 on OPV2V, so absolute AP is not
@@ -155,12 +196,12 @@ All rows are CoAlign w/o BA on the clean suite plus one impairment.
 - **Not tested:**
   - Late fusion: dropped, because it has no published LiDAR-only AP.
   - The impairments ran on CoAlign only, because they are wired into `run_bench.py` and not into HEAL's pipeline.
-- **IoU vs centre distance for HEAL:** the gap between the two criteria is a finding about box quality for crossing
-  peer-only cars. It still needs a qualitative look at the boxes, in case of a heading or size convention issue in
-  HEAL's peer-feature warping.
+- **IoU vs centre distance for HEAL:** explained in section 6. It is a heading error of three checkpoints on cars
+  seen by a turned peer, confirmed on OPV2V test.
 
 ## Next
 
 Phase 4 (full splits) and Phase 6 (training) need HPC or an external drive. Before Phase 4:
 - vary the C3 and C4 retries (G1);
-- inspect the HEAL boxes on X and T family IDC cars.
+- add heading error of IDC hits as a metric in `metrics_v3.py` (section 6);
+- find why CoBEVT and CoAlign handle turned peers and the other three HEAL models do not.

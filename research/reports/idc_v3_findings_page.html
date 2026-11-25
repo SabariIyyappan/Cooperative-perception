@@ -1,0 +1,817 @@
+<title>IDC Bench v3 Findings</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (~74ch) for text; figures break out to a wider measure; summary before detail. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #12161c;
+  --ink-2: #4a525e;
+  --ink-3: #6f7784;
+  --rule: #dfe3e9;
+  --grid: #e9ecf1;
+  --accent: #2a78d6;
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --s-muted: #a7aeb9;
+  --good: #1f7a3a;
+  --good-bg: #e6f3ea;
+  --bad: #b3261e;
+  --bad-bg: #fbe9e7;
+  --warn: #8a5a00;
+  --warn-bg: #fdf2dc;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111418; --surface: #1a1e24; --ink: #eef1f5; --ink-2: #b9c0ca; --ink-3: #8d95a1;
+    --rule: #2c323b; --grid: #262b33; --accent: #5598e7; --s1: #3987e5; --s2: #d95926; --s-muted: #5d6572;
+    --good: #7fd197; --good-bg: #17301f; --bad: #f2a199; --bad-bg: #3a1c19; --warn: #f0c46c; --warn-bg: #352812;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111418; --surface: #1a1e24; --ink: #eef1f5; --ink-2: #b9c0ca; --ink-3: #8d95a1;
+  --rule: #2c323b; --grid: #262b33; --accent: #5598e7; --s1: #3987e5; --s2: #d95926; --s-muted: #5d6572;
+  --good: #7fd197; --good-bg: #17301f; --bad: #f2a199; --bad-bg: #3a1c19; --warn: #f0c46c; --warn-bg: #352812;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 56px; }
+.prose { max-width: 74ch; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.08; font-weight: 700; }
+h2 { font-size: 1.55rem; line-height: 1.2; font-weight: 600; }
+h3 { font-size: 1.1rem; font-weight: 600; }
+p { margin: 0; }
+.eyebrow { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.lede { font-size: 1.12rem; color: var(--ink-2); }
+section { display: flex; flex-direction: column; gap: 18px; }
+header { display: flex; flex-direction: column; gap: 14px; }
+.meta { font-family: var(--mono); font-size: 0.8rem; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 6px 18px; }
+code, .mono { font-family: var(--mono); font-size: 0.88em; }
+.verdict { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; font-size: 1.05rem; }
+.verdict strong { font-family: var(--display); font-weight: 600; }
+
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tile .num { font-family: var(--display); font-size: 2.3rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.tile .num small { font-size: 1.1rem; font-weight: 500; color: var(--ink-3); }
+.tile .lab { color: var(--ink-2); font-size: 0.93rem; line-height: 1.45; }
+@media (max-width: 760px) { .tiles { grid-template-columns: 1fr; } }
+
+.two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+@media (max-width: 820px) { .two { grid-template-columns: 1fr; } }
+
+.tablebox { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--mono); font-weight: 500; font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); background: var(--bg); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 0.86rem; white-space: nowrap; }
+tr.total td { font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 0.74rem; padding: 2px 8px; border-radius: 3px; white-space: nowrap; font-weight: 500; }
+.chip::before { font-family: var(--mono); font-weight: 700; }
+.chip.good { color: var(--good); background: var(--good-bg); } .chip.good::before { content: "+"; }
+.chip.bad { color: var(--bad); background: var(--bad-bg); } .chip.bad::before { content: "\00d7"; }
+.chip.warn { color: var(--warn); background: var(--warn-bg); } .chip.warn::before { content: "~"; }
+
+figure { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 20px 20px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+figcaption { display: flex; flex-direction: column; gap: 4px; }
+figcaption .t { font-family: var(--display); font-weight: 600; font-size: 1.05rem; }
+figcaption .s { color: var(--ink-2); font-size: 0.9rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.84rem; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.sw.dot { width: 9px; height: 9px; border-radius: 50%; }
+.multiples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 700px) { .multiples { grid-template-columns: 1fr; } }
+.chart { width: 100%; min-width: 0; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font-family: var(--mono); font-size: 11px; fill: var(--ink-3); }
+.chart .lbl { fill: var(--ink-2); font-size: 11.5px; }
+.chart .strong { fill: var(--ink); font-weight: 500; }
+.chart .ttl { font-family: var(--body); font-size: 12.5px; fill: var(--ink); font-weight: 600; }
+.note { font-size: 0.86rem; color: var(--ink-3); }
+.tip { position: fixed; pointer-events: none; z-index: 20; background: var(--ink); color: var(--bg); font-family: var(--mono); font-size: 0.78rem; line-height: 1.45; padding: 7px 10px; border-radius: 4px; max-width: 260px; }
+.hit { fill: transparent; cursor: default; }
+.hit:focus-visible { outline: 2px solid var(--accent); }
+
+.scene svg { width: 100%; height: auto; display: block; max-width: 460px; }
+.scene .road { fill: var(--grid); }
+.scene .lane { stroke: var(--rule); stroke-width: 1.5; stroke-dasharray: 6 6; }
+.scene text { font-family: var(--mono); font-size: 11px; fill: var(--ink-2); }
+
+ul.plain { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 8px; }
+ul.plain li::marker { color: var(--ink-3); }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 820px) { .cols { grid-template-columns: 1fr; } }
+.cols > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+footer { border-top: 1px solid var(--rule); padding-top: 18px; color: var(--ink-3); font-size: 0.86rem; display: flex; flex-direction: column; gap: 6px; }
+@media (prefers-reduced-motion: no-preference) { .tile, figure { transition: border-color .15s; } figure:hover { border-color: var(--ink-3); } }
+dl.hyp { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 6px 16px; margin: 0; max-width: 90ch; }
+dl.hyp dt { font-family: var(--mono); font-size: .74rem; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); padding-top: 4px; }
+dl.hyp dd { margin: 0; }
+@media (max-width: 600px) { dl.hyp { grid-template-columns: 1fr; } dl.hyp dt { padding-top: 6px; } }
+.interp { background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; padding: 12px 16px; max-width: 90ch; }
+.interp .chip { margin-left: 6px; }
+td.hm { background: var(--bad-bg); color: var(--bad); }
+section h3 { margin-top: 8px; }
+figure > .chart { max-width: 680px; }
+.two figure > .chart { max-width: none; }
+</style>
+
+<style>
+:root { --c1: #eb6834; --c2: #1baf7a; --c3: #2a78d6; --c4: #c98500; --c0: #d55181; --cbg: #e4e7ec; --hit: #3d4552; --near: #b9c0ca; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --c1: #d95926; --c2: #199e70; --c3: #3987e5; --c4: #c98500; --c0: #d55181; --cbg: #2c323b; --hit: #c3c9d2; --near: #5d6572; } }
+:root[data-theme="dark"] { --c1: #d95926; --c2: #199e70; --c3: #3987e5; --c4: #c98500; --c0: #d55181; --cbg: #2c323b; --hit: #c3c9d2; --near: #5d6572; }
+.ci { color: var(--ink-3); font-size: .78rem; }
+td b { font-weight: 600; }
+.player { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.player video { width: 100%; height: auto; display: block; border-radius: 4px; background: #000; aspect-ratio: 1280 / 424; }
+.thumbs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 760px) { .thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.thumb { appearance: none; border: 2px solid var(--rule); background: var(--surface); border-radius: 6px; padding: 0; cursor: pointer; text-align: left; color: var(--ink); font: inherit; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.thumb img { width: 100%; aspect-ratio: 1280 / 424; object-fit: cover; object-position: left; display: block; }
+.thumb span { padding: 6px 8px 8px; font-size: .8rem; line-height: 1.3; }
+.thumb b { font-family: var(--mono); font-weight: 500; font-size: .78rem; display: block; color: var(--ink-3); }
+.thumb[aria-pressed="true"] { border-color: var(--accent); }
+.thumb:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg button { appearance: none; font: inherit; font-family: var(--mono); font-size: .82rem; padding: 6px 12px; border-radius: 4px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pinfo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 22px; }
+@media (max-width: 820px) { .pinfo { grid-template-columns: 1fr; } }
+dl.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 0; font-size: .9rem; }
+dl.kv dt { font-family: var(--mono); font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); padding-top: 3px; }
+dl.kv dd { margin: 0; }
+.ptitle { font-family: var(--display); font-weight: 600; font-size: 1.15rem; }
+.pdesc { color: var(--ink-2); font-size: .93rem; }
+.tl svg { width: 100%; height: auto; display: block; }
+.tl text { font-family: var(--mono); font-size: 11px; fill: var(--ink-3); }
+.tl .rl { fill: var(--ink-2); font-size: 11.5px; }
+.tl .ph { stroke: var(--ink); stroke-width: 1.5; }
+.tl rect.click { fill: transparent; cursor: pointer; }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8rem; color: var(--ink-2); }
+.keys span { display: inline-flex; align-items: center; gap: 6px; }
+.keys i { width: 12px; height: 10px; border-radius: 2px; display: inline-block; }
+.cat { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.fam { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fam h3 { display: flex; align-items: baseline; gap: 8px; }
+.fam h3 .code { font-family: var(--mono); font-size: .9rem; color: var(--ink-3); }
+.fam ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: .88rem; }
+.fam li { display: flex; gap: 8px; align-items: baseline; }
+.tier { font-family: var(--mono); font-size: .68rem; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+.tier.core { background: var(--good-bg); color: var(--good); }
+.tier.ext { background: var(--bg); color: var(--ink-3); border: 1px solid var(--rule); }
+.conds { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.cond { border-top: 4px solid var(--cbg); background: var(--surface); border-radius: 0 0 6px 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: .88rem; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.cond b { font-family: var(--display); font-size: 1rem; }
+.insights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
+@media (max-width: 820px) { .insights { grid-template-columns: 1fr; } }
+.ins { display: flex; flex-direction: column; gap: 6px; border-top: 2px solid var(--accent); padding-top: 10px; min-width: 0; }
+.ins h3 { font-size: 1.05rem; }
+.ins p { color: var(--ink-2); }
+.diagram svg { width: 100%; height: auto; display: block; max-width: 560px; }
+.diagram text { font-family: var(--mono); font-size: 12px; fill: var(--ink-2); }
+</style>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">IDC Bench v3 · pilot audit · 15 Nov 2026</div>
+  <h1>AP does not see the car only one peer can see</h1>
+  <p class="lede prose">We built 176 CARLA scenes on purpose so that a car is hidden from the ego, seen by exactly one connected peer, and about to cross the ego's path. Then we ran five cooperative perception models and their ego-only versions on them. AP stays almost flat while detection of that hidden car collapses, and the IDC metrics rank the models differently.</p>
+  <div class="meta"><span>branch idc-v3 · c7a0c28</span><span>176 scenes · 47 C1 · 52 IDC events</span><span>CARLA 0.9.12 · Town03/04/05/10HD</span><span>95 % scene bootstrap in brackets</span></div>
+  <p class="verdict prose"><strong>G2 passes.</strong> IDC cars are 0.55 % of objects, so AP cannot register them. Most models detect them far worse than their overall recall suggests. The model ranking changes when you score the IDC car.</p>
+</header>
+
+<section>
+  <h2>Findings at a glance</h2>
+  <p class="prose">The three numbers that carry the story. Each comes from one of the hypotheses below (H1, H2, H4).</p>
+  <div class="tiles">
+    <div class="tile"><div class="num">−0.006 <small>AP</small></div><div class="lab">Dropping the one peer that sees the hidden car costs CoAlign 0.006 AP@0.7 (0.712 → 0.706). Its IDC recall falls from 0.81 to 0.05.</div></div>
+    <div class="tile"><div class="num">36–58 <small>%</small></div><div class="lab">IDC recall at IoU 0.5 for the four HEAL fusion models, against 72–74 % recall on all objects.</div></div>
+    <div class="tile"><div class="num">5th → 1st</div><div class="lab">F-Cooper is last of the fusion models by AP and first at placing a detection within 2 m of the hidden car (0.97 vs CoAlign 0.81, intervals disjoint).</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>What we set out to show</h2>
+  <p class="prose">Cooperative perception earns its keep when another car sees something the ego cannot. The most valuable case is a car that is hidden from the ego, seen by only one connected peer, and about to cross the ego's path. We call it an IDC car. Benchmarks score models with AP over all cars, so we asked whether AP tells you how well a model handles this case. We stated five hypotheses before running the audit.</p>
+  <div class="tablebox"><table>
+    <thead><tr><th></th><th>Hypothesis</th><th>How we tested it</th><th>What we found</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td class="n">H1</td><td>AP is blind to IDC failures</td><td>Remove the one peer that sees V; compare AP and IDC recall</td><td>AP −0.006, IDC recall 0.81 → 0.05</td><td><span class="chip good">Supported</span></td></tr>
+      <tr><td class="n">H2</td><td>Models detect IDC cars worse than other cars</td><td>Recall on all cars vs on IDC cars, 8 models</td><td>HEAL 36–58 % vs 72–74 %; CoAlign 81 % vs 84 %</td><td><span class="chip warn">4 of 5 models</span></td></tr>
+      <tr><td class="n">H3</td><td>The miss comes from hiddenness and a single source</td><td>Matched conditions C1–C4 on the same layouts</td><td>Visible V: ~90 % for all. Second witness: +15–18 points</td><td><span class="chip good">Supported</span></td></tr>
+      <tr><td class="n">H4</td><td>IDC metrics rank models differently from AP</td><td>Rankings and Kendall τ with bootstrap intervals</td><td>F-Cooper 5th by AP, 1st by IDC recall at 2 m</td><td><span class="chip good">Supported</span></td></tr>
+      <tr><td class="n">H5</td><td>V2X impairments hurt IDC detection more than AP</td><td>11 impairments on CoAlign</td><td>0.2 s latency: AP keeps 83 %, IDC recall 32 %</td><td><span class="chip good">Supported</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>How to read the metrics</h2>
+  <div class="tablebox"><table>
+    <thead><tr><th>Metric</th><th>What it measures</th><th>How to read it</th></tr></thead>
+    <tbody>
+      <tr><td>AP@0.7</td><td>Average precision over all cars; a box counts if it overlaps the true box by 70 %</td><td>The standard benchmark score. Higher is better, 0–1.</td></tr>
+      <tr><td>Recall, all objects</td><td>Share of all cars detected (IoU 0.5)</td><td>The baseline to compare IDC recall against.</td></tr>
+      <tr><td>Peer-only recall</td><td>Share of cars that only peers see, detected</td><td>How well a model uses its peers at all.</td></tr>
+      <tr><td>IDC recall (IoU 0.5)</td><td>Share of IDC-car frames where V is detected with a well-fitting box</td><td>The core safety number. Should be close to recall on all objects.</td></tr>
+      <tr><td>IDC recall (2 m)</td><td>Same, but a detection only needs its centre within 2 m of V</td><td>Did the model warn that something is there, whatever the box.</td></tr>
+      <tr><td>IDC-AP</td><td>AP over frames with an IDC car, counting only V as ground truth</td><td>Does the hidden car stand out from false alarms. Low for every model.</td></tr>
+      <tr><td>Lead time</td><td>Median time between the first stable detection of V and the conflict</td><td>Seconds of warning. More is better.</td></tr>
+      <tr><td>Kendall τ</td><td>Agreement between two model rankings, from −1 to 1</td><td>1 means the same order. Below 1 means the metric reorders models.</td></tr>
+      <tr><td>[a–b]</td><td>95 % confidence interval from 2,000 scene resamples</td><td>Disjoint intervals mean a real difference.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>What an IDC situation is</h2>
+  <div class="two">
+    <div class="prose" style="display:flex;flex-direction:column;gap:12px">
+      <p>An <b>IDC car</b> (V) meets three conditions at the same moment:</p>
+      <ul class="plain">
+        <li><b>Hidden:</b> fewer than 3 of the ego's LiDAR points land on V.</li>
+        <li><b>Single source:</b> exactly one connected peer within 70 m sees V.</li>
+        <li><b>Interacting:</b> V's path overlaps the ego's path, or V comes within 2 m of the ego, or the two arrive at a shared point less than 2 s apart, all within the next 4 s.</li>
+      </ul>
+      <p>Only cooperative perception can warn the ego, and only through that one peer. Lose the peer, delay its message or misplace its pose, and the warning is gone.</p>
+    </div>
+    <div class="diagram" aria-label="Schematic of an IDC crossing">
+      <svg viewBox="0 0 560 300" role="img">
+        <rect x="0" y="120" width="560" height="62" fill="var(--grid)"></rect>
+        <rect x="248" y="0" width="64" height="300" fill="var(--grid)"></rect>
+        <line x1="0" y1="151" x2="560" y2="151" stroke="var(--rule)" stroke-width="1.5" stroke-dasharray="8 7"></line>
+        <line x1="280" y1="0" x2="280" y2="300" stroke="var(--rule)" stroke-width="1.5" stroke-dasharray="8 7"></line>
+        <line x1="290" y1="250" x2="470" y2="166" stroke="var(--bad)" stroke-width="2" stroke-dasharray="5 5"></line>
+        <line x1="440" y1="132" x2="470" y2="164" stroke="var(--good)" stroke-width="2.5"></line>
+        <g fill="var(--c4)"><rect x="316" y="190" width="12" height="22" rx="2"></rect><rect x="316" y="216" width="12" height="22" rx="2"></rect><rect x="316" y="242" width="12" height="22" rx="2"></rect></g>
+        <rect x="286" y="246" width="13" height="26" rx="2" fill="var(--c3)"></rect>
+        <rect x="462" y="158" width="26" height="13" rx="2" fill="var(--c1)"></rect>
+        <rect x="430" y="125" width="26" height="13" rx="2" fill="var(--c2)"></rect>
+        <path d="M292 240 L292 196" stroke="var(--c3)" stroke-width="2" marker-end="url(#ar)"></path>
+        <path d="M458 165 L330 165" stroke="var(--c1)" stroke-width="2" marker-end="url(#ar2)"></path>
+        <defs><marker id="ar" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="var(--c3)"></path></marker><marker id="ar2" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="var(--c1)"></path></marker></defs>
+        <text x="230" y="290" text-anchor="end">ego</text>
+        <text x="496" y="194">V (hidden)</text>
+        <text x="336" y="284">parked row (occluder)</text>
+        <text x="420" y="110">peer sees V</text>
+        <text x="352" y="236" fill="var(--bad)">blocked</text>
+      </svg>
+    </div>
+  </div>
+  <div class="conds">
+    <div class="cond" style="border-top-color:var(--c1)"><b>C1 · IDC</b>Hidden from the ego, one peer sees it, interacting. The case under test.</div>
+    <div class="cond" style="border-top-color:var(--c2)"><b>C2 · redundant</b>Same, but two peers see V. Tests whether a single source is the weak point.</div>
+    <div class="cond" style="border-top-color:var(--c3)"><b>C3 · visible</b>The occluder is removed and the ego sees V. Tests whether hiddenness is the cause.</div>
+    <div class="cond" style="border-top-color:var(--c4)"><b>C4 · no interaction</b>V is hidden and single-source but arrives too late to interact.</div>
+    <div class="cond" style="border-top-color:var(--cbg)"><b>C5 · benign twin</b>V abandons the manoeuvre (stops, does not turn or cut in). No IDC event.</div>
+  </div>
+</section>
+
+<section>
+  <h2>Scenario catalogue</h2>
+  <p class="prose">Seven families of crash types, each named after the NHTSA pre-crash typology, with the occluder kinds that create the hidden car. The ten core templates are built and tested here. The extended ones come with the full splits.</p>
+  <div class="cat">
+    <div class="fam"><h3><span class="code">X</span>Crossing paths</h3><ul>
+      <li><span class="tier core">core</span>X1 straight crossing, parked occluder</li>
+      <li><span class="tier core">core</span>X2 blind corner (buildings)</li>
+      <li><span class="tier core">core</span>X3 masked far lane (car stopped in the near lane)</li></ul></div>
+    <div class="fam"><h3><span class="code">T</span>Turn across path</h3><ul>
+      <li><span class="tier core">core</span>T1 left turn, hidden by an oncoming left-turner</li>
+      <li><span class="tier core">core</span>T2 hidden follower turns left</li>
+      <li><span class="tier ext">ext</span>T3 left turn from a side road</li>
+      <li><span class="tier ext">ext</span>T4 ego right turn, V in hidden second lane</li></ul></div>
+    <div class="fam"><h3><span class="code">M</span>Turn into path, merge</h3><ul>
+      <li><span class="tier core">core</span>M1 right turn into the ego's lane</li>
+      <li><span class="tier ext">ext</span>M2 left turn into path</li>
+      <li><span class="tier ext">ext</span>M3 on-ramp merge hidden by a right-lane car</li></ul></div>
+    <div class="fam"><h3><span class="code">L</span>Lane change</h3><ul>
+      <li><span class="tier core">core</span>L1 cut-in from beyond an adjacent car</li>
+      <li><span class="tier core">core</span>L2 hidden follower cut-in</li></ul></div>
+    <div class="fam"><h3><span class="code">R</span>Lead-vehicle reveal</h3><ul>
+      <li><span class="tier core">core</span>R1 lead cuts out, reveals a stopped car</li>
+      <li><span class="tier ext">ext</span>R2 lead turns off, reveals a queue</li></ul></div>
+    <div class="fam"><h3><span class="code">P</span>Road entry</h3><ul>
+      <li><span class="tier core">core</span>P1 pull-out from a parked row</li>
+      <li><span class="tier ext">ext</span>P2 driveway or lot exit</li></ul></div>
+    <div class="fam"><h3><span class="code">H</span>Opposite direction</h3><ul>
+      <li><span class="tier ext">ext</span>H1 hidden overtaker</li>
+      <li><span class="tier ext">ext</span>H2 hidden U-turn</li></ul></div>
+  </div>
+  <div class="tablebox"><table>
+    <thead><tr><th>Occluder kind</th><th>What hides V</th><th>Used in</th></tr></thead>
+    <tbody>
+      <tr><td><code>O-PK</code> parked</td><td>Parked or curb-stopped cars</td><td>X1, M1, P1</td></tr>
+      <tr><td><code>O-GE</code> map geometry</td><td>Buildings, walls, vegetation</td><td>X2, M1</td></tr>
+      <tr><td><code>O-ST</code> stopped in traffic</td><td>A queue, or an oncoming car waiting to turn</td><td>X3, T1</td></tr>
+      <tr><td><code>O-LD</code> moving lead</td><td>The car ahead of the ego</td><td>R1</td></tr>
+      <tr><td><code>O-AJ</code> moving adjacent</td><td>A car driving alongside the ego</td><td>L1, L2</td></tr>
+      <tr><td><code>O-HF</code> hidden follower</td><td>V drives in another car's shadow, then turns or cuts out</td><td>T2 (L2 also tails its occluder)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>Sample scenes from the suite</h2>
+  <p class="prose">One C1 scene per core template, re-rendered in CARLA with the same seed as the suite scene. Left: a camera at the ego's LiDAR position, with V's true position outlined in orange. Right: a top-down view with the ego (blue), V (orange), the occluders (yellow) and the connected peers (green). The timeline under the video follows playback: V's label in each frame, the ego's LiDAR points on V, and whether each model detected V. Click the timeline to jump.</p>
+  <div class="thumbs" id="thumbs"></div>
+  <div class="player" id="gal"></div>
+</section>
+
+<section>
+  <h2>One layout, five conditions</h2>
+  <p class="prose">X1, matched set 6. All five scenes share the same junction, ego route and V route. Only one thing changes in each, so any change in detection comes from that thing.</p>
+  <div class="seg" id="mseg" role="group" aria-label="Condition"></div>
+  <div class="player" id="mat"></div>
+</section>
+
+<section>
+  <h2>What we tested</h2>
+  <div class="cols">
+    <div><h3>Models</h3><ul class="plain">
+      <li>CoAlign w/o BA, OPV2V checkpoint</li>
+      <li>HEAL AttFuse, CoBEVT, DiscoNet, F-Cooper, through HEAL's own pipeline</li>
+      <li>Ego-only versions of CoAlign, AttFuse and CoBEVT</li>
+      <li>Validity on OPV2V test: AttFuse 0.789 against 0.794 published</li></ul></div>
+    <div><h3>Impairments (CoAlign)</h3><ul class="plain">
+      <li>Pose noise σ 0.1, 0.2, 0.4, 0.8 m</li>
+      <li>Latency 1, 2, 3, 5 frames</li>
+      <li>Packet loss 10, 30, 50 %</li>
+      <li>Random peer drop 30, 50 %</li>
+      <li>Dropping one random peer, or exactly the peer that sees V</li></ul></div>
+    <div><h3>Metrics</h3><ul class="plain">
+      <li>AP@0.5 and AP@0.7 on all objects</li>
+      <li>IDC recall at IoU 0.5, IoU 0.7 and 2 m centre distance</li>
+      <li>IDC-AP: AP over IDC frames with only V as ground truth</li>
+      <li>Criticality-weighted AP (IDC cars weighted 10, 50, 100)</li>
+      <li>Earliness: lead time of the first stable detection</li>
+      <li>Kendall τ between the AP ranking and each IDC metric</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <h2>H1 · AP is blind to IDC failures</h2>
+  <dl class="hyp">
+    <dt>Hypothesis</dt><dd>IDC cars are so rare that a model can miss all of them and AP will barely change.</dd>
+    <dt>Test</dt><dd>Take CoAlign and remove exactly the one peer that sees V (the witness), then a random peer instead. Compare the change in AP with the change in IDC recall. Also compare AP on C1 scenes with AP on their C5 twins, which contain no IDC event.</dd>
+  </dl>
+  <div class="two">
+    <figure><figcaption><span class="t">Removing the witness peer</span><span class="s">CoAlign w/o BA, whole suite, same 0–1 scale</span></figcaption>
+      <div class="legend"><span><i class="sw dot" style="background:var(--s1)"></i>AP@0.7, all objects</span><span><i class="sw dot" style="background:var(--s2)"></i>IDC recall at IoU 0.5</span></div>
+      <div class="chart" id="ch-h1"></div></figure>
+    <div class="tablebox"><table>
+      <thead><tr><th>Evidence</th><th class="n">Value</th></tr></thead>
+      <tbody>
+        <tr><td>Share of ground-truth objects that are IDC cars</td><td class="n">0.55 %</td></tr>
+        <tr><td>AP@0.7 change when the witness peer is removed</td><td class="n">−0.006</td></tr>
+        <tr><td>IDC recall change when the witness peer is removed</td><td class="n">−0.758</td></tr>
+        <tr><td>CoAlign AP@0.7 on C1 scenes (IDC present)</td><td class="n">0.695</td></tr>
+        <tr><td>CoAlign AP@0.7 on C5 twins (no IDC)</td><td class="n">0.699</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <p class="interp"><b>Interpretation.</b> Removing the witness wipes out 94 % of the hidden-car detections, and AP moves by less than one hundredth. AP also cannot tell a scene with a hidden hazard from its harmless twin. A model that would protect the ego and one that would not get the same score. <span class="chip good">Supported</span></p>
+</section>
+
+<section>
+  <h2>H2 · Models detect IDC cars worse than other cars</h2>
+  <dl class="hyp">
+    <dt>Hypothesis</dt><dd>Cooperative models are tuned for the common case. They detect the hidden, single-source car less often than ordinary cars.</dd>
+    <dt>Test</dt><dd>For each model, compare recall on all objects with recall on IDC cars, both at IoU 0.5, over the whole suite. Ego-only versions show what the ego could do without sharing.</dd>
+  </dl>
+  <figure><figcaption><span class="t">Recall on all cars vs recall on IDC cars</span><span class="s">A long grey bar means the model treats the hidden car worse than an ordinary one. Hover a dot for the 95 % interval.</span></figcaption>
+    <div class="legend"><span><i class="sw dot" style="background:var(--s1)"></i>Recall, all objects</span><span><i class="sw dot" style="background:var(--s2)"></i>IDC recall at IoU 0.5</span></div>
+    <div class="chart" id="ch-h2"></div></figure>
+  <div class="tablebox"><table>
+    <thead><tr><th>Model</th><th class="n">AP@0.7</th><th class="n">Recall all</th><th class="n">Peer-only</th><th class="n">IDC recall IoU 0.5</th><th class="n">IDC recall 2 m</th><th class="n">IDC-AP</th><th class="n">Lead s</th></tr></thead>
+    <tbody><tr><td>CoAlign w/o BA</td><td class='n'>0.712 <span class='ci'>[0.68–0.74]</span></td><td class='n'>0.840</td><td class='n'>0.653</td><td class='n'><b>0.810</b> <span class='ci'>[0.73–0.88]</span></td><td class='n'>0.810</td><td class='n'>0.229</td><td class='n'>3.9</td></tr><tr><td>HEAL CoBEVT</td><td class='n'>0.601 <span class='ci'>[0.57–0.63]</span></td><td class='n'>0.739</td><td class='n'>0.369</td><td class='n'><b>0.584</b> <span class='ci'>[0.51–0.66]</span></td><td class='n'>0.826</td><td class='n'>0.158</td><td class='n'>3.4</td></tr><tr><td>HEAL AttFuse</td><td class='n'>0.566 <span class='ci'>[0.53–0.60]</span></td><td class='n'>0.729</td><td class='n'>0.305</td><td class='n'><b>0.355</b> <span class='ci'>[0.23–0.48]</span></td><td class='n'>0.726</td><td class='n'>0.030</td><td class='n'>2.4</td></tr><tr><td>HEAL DiscoNet</td><td class='n'>0.566 <span class='ci'>[0.53–0.60]</span></td><td class='n'>0.725</td><td class='n'>0.325</td><td class='n'><b>0.359</b> <span class='ci'>[0.24–0.49]</span></td><td class='n'>0.813</td><td class='n'>0.044</td><td class='n'>2.5</td></tr><tr><td>HEAL F-Cooper</td><td class='n'>0.558 <span class='ci'>[0.53–0.59]</span></td><td class='n'>0.717</td><td class='n'>0.360</td><td class='n'><b>0.444</b> <span class='ci'>[0.31–0.57]</span></td><td class='n'>0.969</td><td class='n'>0.077</td><td class='n'>2.4</td></tr><tr><td>CoAlign ego-only</td><td class='n'>0.529 <span class='ci'>[0.50–0.55]</span></td><td class='n'>0.627</td><td class='n'>0.066</td><td class='n'><b>0.033</b> <span class='ci'>[0.02–0.05]</span></td><td class='n'>0.056</td><td class='n'>0.000</td><td class='n'>2.2</td></tr><tr><td>AttFuse ego-only</td><td class='n'>0.516 <span class='ci'>[0.48–0.55]</span></td><td class='n'>0.677</td><td class='n'>0.027</td><td class='n'><b>0.035</b> <span class='ci'>[0.02–0.06]</span></td><td class='n'>0.054</td><td class='n'>0.000</td><td class='n'>2.2</td></tr><tr><td>CoBEVT ego-only</td><td class='n'>0.480 <span class='ci'>[0.46–0.50]</span></td><td class='n'>0.562</td><td class='n'>0.037</td><td class='n'><b>0.016</b> <span class='ci'>[0.01–0.03]</span></td><td class='n'>0.027</td><td class='n'>0.000</td><td class='n'>2.0</td></tr></tbody>
+  </table></div>
+  <p class="interp"><b>Interpretation.</b> The four HEAL fusion models find the hidden car only 36–58 % of the time, against 72–74 % for ordinary cars, a gap of 15–37 points. Their IDC recall is close to their peer-only recall (31–37 %), so the weakness is with any car only a peer sees, and IDC cars are its dangerous subset. CoAlign is the exception: 81 % against 84 %. Without sharing, every model finds 2–4 % of IDC cars, which is the value of cooperation here. <span class="chip warn">Supported for 4 of 5 models</span></p>
+</section>
+
+<section>
+  <h2>H3 · The miss comes from hiddenness and single-source information</h2>
+  <dl class="hyp">
+    <dt>Hypothesis</dt><dd>V is missed because the ego cannot see it and only one peer reports it, not because the scene or the car is unusual.</dd>
+    <dt>Test</dt><dd>Use the matched conditions, which change one factor on the same layout: C3 makes V visible to the ego, C2 adds a second witness, C4 keeps V hidden but removes the interaction. Measure recall of V in frames with each label.</dd>
+  </dl>
+  <figure><figcaption><span class="t">Recall of V by condition</span><span class="s">IoU 0.5, whole suite, frames grouped by V's label</span></figcaption>
+    <div class="legend"><span><i class="sw" style="background:var(--c1);height:10px"></i>C1 one peer sees V</span><span><i class="sw" style="background:var(--c2);height:10px"></i>C2 two peers see V</span><span><i class="sw" style="background:var(--c3);height:10px"></i>C3 ego sees V</span><span><i class="sw" style="background:var(--c4);height:10px"></i>C4 hidden, no interaction</span></div>
+    <div class="chart" id="ch-h3"></div></figure>
+  <div class="tablebox"><table>
+    <thead><tr><th>Comparison</th><th>What it isolates</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>C3 vs C1</td><td>Hiddenness</td><td>All models, ego-only included, find V about 90 % of the time when the ego sees it. The car itself is easy.</td></tr>
+      <tr><td>C2 vs C1</td><td>Single source</td><td>A second witness adds 15–18 points for CoAlign, CoBEVT, AttFuse and DiscoNet. F-Cooper does not gain.</td></tr>
+      <tr><td>C4 vs C1</td><td>Interaction</td><td>Hidden cars that will not interact are detected about as often (47–68 %). Detectors do not use interaction.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="interp"><b>Interpretation.</b> Hiddenness causes the drop, and a single witness makes it worse. When the ego sees V, the problem disappears. When two peers report V, most models recover much of the gap. Interaction does not change detection, as expected for a detector, but it is what turns a miss into a crash risk, and the IDC metrics count only the interacting cars. <span class="chip good">Supported</span></p>
+</section>
+
+<section>
+  <h2>H4 · IDC metrics rank models differently from AP</h2>
+  <dl class="hyp">
+    <dt>Hypothesis</dt><dd>If AP ignores IDC cars, choosing a model by AP can pick a worse one for this safety case.</dd>
+    <dt>Test</dt><dd>Rank the five fusion models by AP@0.7 and by IDC recall at 2 m. Measure agreement with Kendall τ over all 8 models, with 95 % intervals from 2,000 scene resamples.</dd>
+  </dl>
+  <div class="two">
+    <figure><figcaption><span class="t">Rank by AP vs rank by IDC recall (2 m)</span><span class="s">Crossing lines are rank changes</span></figcaption><div class="chart" id="ch-h4"></div></figure>
+    <div class="tablebox"><table>
+      <thead><tr><th>IDC metric vs AP@0.7 ranking</th><th class="n">Kendall τ</th><th class="n">95 % CI</th></tr></thead>
+      <tbody>
+        <tr><td>IDC recall at 2 m</td><td class="n">0.57</td><td class="n">0.36–0.79</td></tr>
+        <tr><td>IDC-AP at 2 m</td><td class="n">0.71</td><td class="n">0.50–0.86</td></tr>
+        <tr><td>IDC recall at IoU 0.5</td><td class="n">0.79</td><td class="n">0.71–1.00</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <p class="interp"><b>Interpretation.</b> τ = 1 would mean the same ranking. All three IDC metrics fall below 1. For the two 2 m metrics the 95 % interval excludes 1, so those rankings clearly differ; for IoU 0.5 the interval reaches 1, so that difference is not certain. The biggest swap: F-Cooper is last by AP (0.558) and first at placing a detection near the hidden car (0.969). CoAlign is first by AP (0.712) and fourth here (0.810). The intervals of both pairs are disjoint, so the swap is not noise. <span class="chip good">Supported</span></p>
+</section>
+
+<section>
+  <h2>H5 · V2X impairments hurt IDC detection far more than AP</h2>
+  <dl class="hyp">
+    <dt>Hypothesis</dt><dd>An IDC car depends on one message from one peer, so delays, pose errors and lost peers should damage it much more than they damage AP, where most cars are also seen by the ego.</dd>
+    <dt>Test</dt><dd>Run CoAlign with one impairment at a time: pose noise, latency, packet loss and peer drop. Compare the change in AP with the change in IDC recall.</dd>
+  </dl>
+  <figure><figcaption><span class="t">CoAlign under V2X impairments</span><span class="s">AP barely moves while IDC recall collapses. Hover a dot for values.</span></figcaption>
+    <div class="legend"><span><i class="sw dot" style="background:var(--s1)"></i>AP@0.7, all objects</span><span><i class="sw dot" style="background:var(--s2)"></i>IDC recall at IoU 0.5</span></div>
+    <div class="chart" id="ch-imp"></div></figure>
+  <div class="tablebox"><table>
+    <thead><tr><th>Impairment</th><th class="n">AP@0.7</th><th class="n">Δ AP</th><th class="n">IDC recall IoU 0.5</th><th class="n">Δ IDC recall</th></tr></thead>
+    <tbody><tr><td>None (clean)</td><td class='n'>0.712</td><td class='n'>+0.000</td><td class='n'><b>0.810</b></td><td class='n'>+0.000</td></tr><tr><td>Pose noise σ 0.2 m</td><td class='n'>0.660</td><td class='n'>-0.052</td><td class='n'><b>0.718</b></td><td class='n'>-0.092</td></tr><tr><td>Pose noise σ 0.4 m</td><td class='n'>0.613</td><td class='n'>-0.099</td><td class='n'><b>0.465</b></td><td class='n'>-0.345</td></tr><tr><td>Pose noise σ 0.8 m</td><td class='n'>0.578</td><td class='n'>-0.134</td><td class='n'><b>0.189</b></td><td class='n'>-0.621</td></tr><tr><td>Latency 1 frame</td><td class='n'>0.638</td><td class='n'>-0.074</td><td class='n'><b>0.661</b></td><td class='n'>-0.149</td></tr><tr><td>Latency 2 frames</td><td class='n'>0.590</td><td class='n'>-0.122</td><td class='n'><b>0.258</b></td><td class='n'>-0.552</td></tr><tr><td>Latency 5 frames</td><td class='n'>0.556</td><td class='n'>-0.156</td><td class='n'><b>0.166</b></td><td class='n'>-0.644</td></tr><tr><td>Packet loss 50 %</td><td class='n'>0.688</td><td class='n'>-0.024</td><td class='n'><b>0.734</b></td><td class='n'>-0.076</td></tr><tr><td>Random peer drop 50 %</td><td class='n'>0.634</td><td class='n'>-0.078</td><td class='n'><b>0.416</b></td><td class='n'>-0.394</td></tr><tr><td>Drop one random peer</td><td class='n'>0.706</td><td class='n'>-0.006</td><td class='n'><b>0.248</b></td><td class='n'>-0.562</td></tr><tr><td>Drop the one peer that sees V</td><td class='n'>0.706</td><td class='n'>-0.006</td><td class='n'><b>0.052</b></td><td class='n'>-0.758</td></tr><tr><td>Ego only (no peers)</td><td class='n'>0.529</td><td class='n'>-0.183</td><td class='n'><b>0.033</b></td><td class='n'>-0.776</td></tr></tbody>
+  </table></div>
+  <p class="interp"><b>Interpretation.</b> With 2 frames (0.2 s) of latency, CoAlign keeps 83 % of its AP but only 32 % of its IDC recall. A 0.4 m pose error keeps 86 % of AP and 57 % of IDC recall. Losing half the packets costs little, because the same data still arrives often enough. Losing one random peer costs 0.01 AP and 0.56 IDC recall. For this risk, synchronization and localization matter more than bandwidth, and the system should know which peer is the only witness. <span class="chip good">Supported</span></p>
+</section>
+
+<section>
+  <h2>Further findings (not hypothesised in advance)</h2>
+  <p class="prose">These came out of the analysis. They are reported as observations to test next, not as confirmed results.</p>
+  <h3>F1 · Three models find the hidden car but turn its box the wrong way</h3>
+  <figure><figcaption><span class="t">IDC recall: strict box test vs location test</span><span class="s">IoU 0.5 needs a well-fitting box. 2 m only needs the centre within 2 m of V.</span></figcaption>
+    <div class="legend"><span><i class="sw dot" style="background:var(--s1)"></i>IDC recall, IoU 0.5</span><span><i class="sw dot" style="background:var(--s2)"></i>IDC recall, centre within 2 m</span></div>
+    <div class="chart" id="ch-f1"></div></figure>
+  <p class="interp"><b>Interpretation.</b> HEAL models place something within 2 m of V 73–97 % of the time but pass the box test only 36–58 % of the time. CoAlign shows no gap. We measured what is wrong with those boxes (table below): position and size are right, and only the heading is wrong.</p>
+  <div class="tablebox"><table>
+    <thead><tr><th>Peer that sees the car, turned vs the ego</th><th class="n">F-Cooper</th><th class="n">AttFuse</th><th class="n">DiscoNet</th><th class="n">CoBEVT</th><th class="n">CoAlign</th></tr></thead>
+    <tbody>
+      <tr><td>v3 suite, 0–20° (same direction)</td><td class="n">1.5°</td><td class="n">1.9°</td><td class="n">1.7°</td><td class="n">2.0°</td><td class="n">1.4°</td></tr>
+      <tr><td>v3 suite, 20–70°</td><td class="n hm">47°</td><td class="n hm">42°</td><td class="n hm">52°</td><td class="n">21°</td><td class="n">6°</td></tr>
+      <tr><td>v3 suite, 70–90° (crossing street)</td><td class="n hm">87°</td><td class="n hm">88°</td><td class="n hm">87°</td><td class="n">3°</td><td class="n">2°</td></tr>
+      <tr><td>OPV2V test, 0–20°</td><td class="n">2.6°</td><td class="n">2.4°</td><td class="n">2.5°</td><td class="n">2.1°</td><td class="n">1.7°</td></tr>
+      <tr><td>OPV2V test, 20–70°</td><td class="n hm">29°</td><td class="n hm">26°</td><td class="n hm">27°</td><td class="n">8°</td><td class="n">6°</td></tr>
+      <tr><td>OPV2V test, 70–90° (11–17 cars only)</td><td class="n hm">77°</td><td class="n hm">75°</td><td class="n hm">74°</td><td class="n">3°</td><td class="n">2°</td></tr>
+    </tbody>
+  </table></div>
+  <p class="prose" style="font-size:13px;color:var(--muted)">Median heading error of boxes within 2 m of a car that only one peer sees. Cars the ego sees itself get the right heading in every model (median ≤ 6°).</p>
+  <p class="interp"><b>Interpretation.</b> For F-Cooper, AttFuse and DiscoNet, the heading error is about the angle between the peer and the ego. The peer's information lands at the right place on the ego's map, but the car's direction is still read in the peer's frame. A crossing car is drawn as if it drives alongside the ego, so a planner would predict the wrong path. The same happens on OPV2V test, so it is these checkpoints and not our scenes. Our pipeline's transform also matches the logged poses (S2 check), positions are correct, and CoBEVT in the same pipeline gets the heading right. OPV2V test has only 11–17 such cars among 1,000 single-peer cars, so AP never showed it. <span class="chip good">Confirmed on two datasets</span></p>
+
+  <h3>F2 · Junctions are the hard case</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>Model</th><th class="n">X crossing (58)</th><th class="n">T turn across (28)</th><th class="n">M turn into (19)</th><th class="n">L lane change (30)</th><th class="n">R reveal (20)</th><th class="n">P road entry (21)</th></tr></thead>
+    <tbody>
+      <tr><td>CoAlign</td><td class="n">0.72</td><td class="n">0.87</td><td class="n">0.81</td><td class="n">0.98</td><td class="n">1.00</td><td class="n">0.72</td></tr>
+      <tr><td>CoBEVT</td><td class="n">0.52</td><td class="n">0.60</td><td class="n">0.58</td><td class="n">0.71</td><td class="n">0.77</td><td class="n">0.54</td></tr>
+      <tr><td>AttFuse</td><td class="n hm">0.09</td><td class="n hm">0.26</td><td class="n hm">0.32</td><td class="n">0.91</td><td class="n">0.92</td><td class="n">0.75</td></tr>
+      <tr><td>DiscoNet</td><td class="n hm">0.12</td><td class="n hm">0.29</td><td class="n hm">0.34</td><td class="n">0.77</td><td class="n">0.95</td><td class="n">0.67</td></tr>
+      <tr><td>F-Cooper</td><td class="n hm">0.20</td><td class="n hm">0.34</td><td class="n hm">0.36</td><td class="n">1.00</td><td class="n">0.88</td><td class="n">1.00</td></tr>
+    </tbody>
+  </table></div>
+  <p class="interp"><b>Interpretation.</b> When V moves in the same direction as the ego (L, R, P), most models do well. When V crosses or turns across the ego's view at a junction (X, T, M), three of the five models drop below 0.40 (shaded). F1 explains most of it: at junctions the witness peer is usually on the cross street, so those models turn V's box by about 90°. Junction crashes are where cooperation matters most and where it currently works least. Families hold 19–58 scenes each, so these are indicative.</p>
+
+  <h3>F3 · Earlier warnings come from the stronger fusion models</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>Model</th><th class="n">Median lead time before the conflict</th></tr></thead>
+    <tbody><tr><td>CoAlign</td><td class="n">3.9 s</td></tr><tr><td>CoBEVT</td><td class="n">3.4 s</td></tr><tr><td>AttFuse, DiscoNet, F-Cooper</td><td class="n">2.4 s</td></tr><tr><td>Ego-only models</td><td class="n">2.0–2.2 s</td></tr></tbody>
+  </table></div>
+  <p class="interp"><b>Interpretation.</b> CoAlign first detects V about 1.7 s earlier than the ego alone would. At 10 m/s that is about 17 m of extra braking distance. The weaker fusion models gain only a few tenths of a second over ego-only.</p>
+
+  <h3>F4 · When the occluder is the witness</h3>
+  <p class="interp"><b>Interpretation.</b> In 28 scenes the occluding car is itself connected and is the one that sees V. CoAlign's IDC recall drops there (0.70 against 0.83 otherwise), and so does CoBEVT's (0.45 against 0.61). The car next to V has a very different viewpoint from the ego, and its view seems harder to fuse. The sample is small.</p>
+</section>
+
+<section>
+  <h2>What this means</h2>
+  <div class="insights">
+    <div class="ins"><h3>AP is the wrong instrument for this risk</h3><p>IDC cars are 0.55 % of ground-truth objects. Deleting the only information source about them moves AP by 0.006. A benchmark that reports only AP cannot tell a model that protects the ego from one that does not.</p></div>
+    <div class="ins"><h3>The failure is single-source information under occlusion</h3><p>Every model, ego-only included, finds V about 90 % of the time once the ego can see it (C3). A second witness (C2) adds 15–18 points for four of the five models. The weak point is fusing a car that only one peer reports.</p></div>
+    <div class="ins"><h3>Finding the car is not the same as boxing it</h3><p>F-Cooper, AttFuse and DiscoNet put a detection within 2 m of the hidden car 73–97 % of the time, but when the witness peer faces across the ego's path they draw the box about 90° off. A crossing car then looks like it drives alongside the ego. A benchmark must score both location and box, and heading error is the measure that catches this.</p></div>
+    <div class="ins"><h3>The best "warner" is not the best model</h3><p>F-Cooper is last by AP and first at placing a detection near the hidden car (0.97 at 2 m). But on crossing streets 85 % of those boxes point the wrong way, and its IDC-AP at 2 m ties CoAlign's, because it also raises more false alarms. Of the models tested, CoAlign is the strongest choice, with CoBEVT second.</p></div>
+    <div class="ins"><h3>Timing and pose errors hurt more than bandwidth</h3><p>Two frames of latency cut IDC recall from 0.81 to 0.26. A 0.4 m pose error cuts it to 0.47. Losing half the packets only cuts it to 0.73. For IDC safety, synchronization and localization matter more than bandwidth.</p></div>
+    <div class="ins"><h3>Which peer you lose matters</h3><p>Dropping one random peer cuts IDC recall to 0.25. Dropping the one that sees V cuts it to 0.05. Peer selection and message priority should know which peer is the only witness of a hazard.</p></div>
+    <div class="ins"><h3>Detectors ignore interaction, so training has to add it</h3><p>A hidden car that will not interact (C4) is detected about as often as one that will (C1). Nothing in a detector's loss knows which hidden car matters. This is the motivation for the next phase: training with IDC-weighted objectives.</p></div>
+    <div class="ins"><h3>The occluder can be the witness</h3><p>In 28 scenes the occluder is itself a connected car. CoAlign's IDC recall drops there (0.70 against 0.83) and so does CoBEVT's (0.45 against 0.61). The car closest to V is not always the one whose view fuses best.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>The scene suite</h2>
+  <p class="prose">Every scene is kept only when the labeler gives V its target condition. C1 cars stay single-source for 15–30 frames (median 18), and the occluder blocks a median of 100 % of sight rays.</p>
+  <div class="tablebox"><table>
+    <thead><tr><th>Template</th><th class="n">C1</th><th class="n">C2</th><th class="n">C3</th><th class="n">C4</th><th class="n">C5</th><th class="n">C1 acceptance</th></tr></thead>
+    <tbody>
+      <tr><td>X1 straight crossing, parked occluder</td><td class="n">9</td><td class="n">4</td><td class="n">4</td><td class="n">4</td><td class="n">9</td><td class="n">35 %</td></tr>
+      <tr><td>X2 blind corner (buildings)</td><td class="n">5</td><td class="n">4</td><td class="n">n/a</td><td class="n">3</td><td class="n">5</td><td class="n">83 %</td></tr>
+      <tr><td>X3 masked far lane</td><td class="n">3</td><td class="n">3</td><td class="n">1</td><td class="n">1</td><td class="n">3</td><td class="n">14 %</td></tr>
+      <tr><td>T1 left turn hidden by an oncoming left-turner</td><td class="n">3</td><td class="n">0</td><td class="n">3</td><td class="n">0</td><td class="n">3</td><td class="n">17 %</td></tr>
+      <tr><td>T2 hidden follower turns left</td><td class="n">5</td><td class="n">3</td><td class="n">5</td><td class="n">1</td><td class="n">5</td><td class="n">71 %</td></tr>
+      <tr><td>M1 right turn into the ego lane</td><td class="n">5</td><td class="n">5</td><td class="n">0</td><td class="n">4</td><td class="n">5</td><td class="n">36 %</td></tr>
+      <tr><td>L1 cut-in from beyond an adjacent car</td><td class="n">4</td><td class="n">4</td><td class="n">4</td><td class="n">2</td><td class="n">4</td><td class="n">19 %</td></tr>
+      <tr><td>L2 cut-in from in front of a car it leads</td><td class="n">3</td><td class="n">2</td><td class="n">1</td><td class="n">3</td><td class="n">3</td><td class="n">14 %</td></tr>
+      <tr><td>R1 lead cuts out, reveals a stopped car</td><td class="n">5</td><td class="n">5</td><td class="n">5</td><td class="n">n/a</td><td class="n">5</td><td class="n">50 %</td></tr>
+      <tr><td>P1 pull-out from a parked row</td><td class="n">5</td><td class="n">3</td><td class="n">5</td><td class="n">3</td><td class="n">5</td><td class="n">56 %</td></tr>
+      <tr class="total"><td>Total (176 scenes, 43 GB)</td><td class="n">47</td><td class="n">33</td><td class="n">28</td><td class="n">21</td><td class="n">47</td><td class="n"></td></tr>
+    </tbody>
+  </table></div>
+  <div class="tablebox"><table>
+    <thead><tr><th>Against OPV2V test (medians)</th><th class="n">OPV2V</th><th class="n">v3 suite</th><th class="n">KS</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>LiDAR points per frame</td><td class="n">57.9k</td><td class="n">57.7k</td><td class="n">0.16</td><td><span class="chip good">in range</span></td></tr>
+      <tr><td>Objects per frame</td><td class="n">14</td><td class="n">9</td><td class="n">0.29</td><td><span class="chip good">in range</span></td></tr>
+      <tr><td>Ego–peer distance (m)</td><td class="n">32.5</td><td class="n">30.8</td><td class="n">0.15</td><td><span class="chip good">in range</span></td></tr>
+      <tr><td>Object speed (m/s)</td><td class="n">7.0</td><td class="n">7.0</td><td class="n">0.20</td><td><span class="chip good">in range</span></td></tr>
+      <tr><td>CoAlign AP@0.7, plain traffic</td><td class="n">0.915</td><td class="n">0.786</td><td class="n"></td><td><span class="chip warn">13 points lower</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>Limits and next steps</h2>
+  <div class="cols">
+    <div><h3>Absolute AP</h3><p>CoAlign loses 13 AP points on plain v3 traffic against OPV2V, so absolute AP here is not comparable to published numbers. All conditions share this environment, so the contrasts within the suite hold.</p></div>
+    <div><h3>Pilot size</h3><p>176 scenes and 52 IDC events. Per-template cells hold 3–9 C1 scenes. M1 C3, T1 C2 and T1 C4 are empty. The full splits need HPC.</p></div>
+    <div><h3>Before scaling up</h3><ul class="plain"><li>Vary C3/C4 retries (they were deterministic).</li><li>Report heading error as a metric (F1 shows IoU and 2 m both miss it).</li><li>Run impairments on HEAL models too.</li><li>Find why CoBEVT and CoAlign handle turned peers and the other three do not.</li></ul></div>
+  </div>
+</section>
+
+<footer>
+  <span>Reports: research/reports/REPORT_V3_G1.md and REPORT_V3_G2.md. Numbers: results/idc_v3/P3/metrics_models and metrics_robust. Videos re-rendered with the suite seeds (background traffic may differ slightly).</span>
+  <span>Labels: planner-free IDC labeler, τ = 3 ego points, 70 m comm range, 4 s horizon, PET 2 s.</span>
+</footer>
+</div>
+<div class="tip" id="tip" hidden></div>
+<script>
+(function () {
+  const D = {"mods":[{"name":"CoAlign w/o BA","ap":0.7122291916566789,"aplo":0.6805878626035848,"aphi":0.7423058862987129,"rec":0.8099062918340026,"reclo":0.7316635906040269,"rechi":0.8782447122151633,"cd":0.8099062918340026,"all":0.8397565772933643,"po":0.6531261800722878,"idcap":0.2292413650105559,"lead":3.925},{"name":"HEAL CoBEVT","ap":0.6005276330000595,"aplo":0.5738764899710924,"aphi":0.6266350250006071,"rec":0.5836680053547524,"reclo":0.5053345584261161,"rechi":0.6613466687354762,"cd":0.8259705488621151,"all":0.7390600275070617,"po":0.3693693693693693,"idcap":0.1578799818946747,"lead":3.4000000000000004},{"name":"HEAL AttFuse","ap":0.5658527812608687,"aplo":0.5320051202297981,"aphi":0.5974613434597363,"rec":0.3547523427041499,"reclo":0.2300654688371882,"rechi":0.4792882148054994,"cd":0.7255689424364123,"all":0.72892234431151,"po":0.3054431677186168,"idcap":0.0296829225831875,"lead":2.4000000000000004},{"name":"HEAL DiscoNet","ap":0.5658778172747236,"aplo":0.5319036472992904,"aphi":0.5988802385537809,"rec":0.358768406961178,"reclo":0.2353625312473369,"rechi":0.4873356580267813,"cd":0.8125836680053548,"all":0.7247149469823571,"po":0.325295355235475,"idcap":0.0444606893486279,"lead":2.45},{"name":"HEAL F-Cooper","ap":0.5581966604181655,"aplo":0.5252637531372144,"aphi":0.590049598682745,"rec":0.4444444444444444,"reclo":0.312906918865107,"rechi":0.5735586463501061,"cd":0.9692101740294512,"all":0.7165367722089945,"po":0.359874844904785,"idcap":0.0769795372089378,"lead":2.35},{"name":"CoAlign ego-only","ap":0.5288172938119379,"aplo":0.5041798292809732,"aphi":0.5531367741867704,"rec":0.0334672021419009,"reclo":0.0170932878270762,"rechi":0.0541358024691357,"cd":0.0562248995983935,"all":0.6265916384448158,"po":0.0657064249878621,"idcap":0.000490288688148,"lead":2.2000000000000006},{"name":"AttFuse ego-only","ap":0.5155564766582054,"aplo":0.4842801180473932,"aphi":0.5455090098456619,"rec":0.0348058902275769,"reclo":0.0172132453193366,"rechi":0.0555555555555555,"cd":0.0535475234270415,"all":0.676969490823585,"po":0.0266494038949128,"idcap":0.000216299602993,"lead":2.2},{"name":"CoBEVT ego-only","ap":0.4796336171449504,"aplo":0.4567019386989985,"aphi":0.5021918613449913,"rec":0.0160642570281124,"reclo":0.0079358353510895,"rechi":0.0253194743514922,"cd":0.0267737617135207,"all":0.5619352548839823,"po":0.0366833899768031,"idcap":0.0001687910373991,"lead":2.0}],"imps":[{"name":"None (clean)","ap":0.7122291916566789,"rec":0.8099062918340026,"reclo":0.729036976617727,"rechi":0.8764740832543558},{"name":"Pose noise \u03c3 0.2 m","ap":0.6602629089643339,"rec":0.7175368139223561,"reclo":0.6376147722729091,"rechi":0.7869692904904173},{"name":"Pose noise \u03c3 0.4 m","ap":0.6128499261095134,"rec":0.464524765729585,"reclo":0.3943883906327852,"rechi":0.5245461794590296},{"name":"Pose noise \u03c3 0.8 m","ap":0.5780656729230111,"rec":0.1887550200803212,"reclo":0.1491639006010585,"rechi":0.2292034455260408},{"name":"Latency 1 frame","ap":0.6384396329191562,"rec":0.6613119143239625,"reclo":0.557356226345426,"rechi":0.7396740331491712},{"name":"Latency 2 frames","ap":0.5904107049382391,"rec":0.2583668005354752,"reclo":0.1469754287361291,"rechi":0.3688956102471556},{"name":"Latency 5 frames","ap":0.5558298392908608,"rec":0.1659973226238286,"reclo":0.0680135024549918,"rechi":0.2847561553375413},{"name":"Packet loss 50 %","ap":0.688176943353999,"rec":0.7336010709504686,"reclo":0.637916089272454,"rechi":0.8236659227938297},{"name":"Random peer drop 50 %","ap":0.6340974759767518,"rec":0.4163319946452476,"reclo":0.357573840414833,"rechi":0.4666784273776955},{"name":"Drop one random peer","ap":0.706217805964221,"rec":0.2476572958500669,"reclo":0.1687862606294919,"rechi":0.3272480814147481},{"name":"Drop the one peer that sees V","ap":0.7058767891806992,"rec":0.0522088353413654,"reclo":0.0264824561403508,"rechi":0.0853086098994014},{"name":"Ego only (no peers)","ap":0.5288172938119379,"rec":0.0334672021419009,"reclo":0.0172927372209624,"rechi":0.0544995774477846}],"tl":{"X1_m006_C1":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240],"cond":["bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","C4","C4","C4","C4","C4","C4","C4","C1","C1","C3","C3","C3","C3","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","bg","bg","bg","bg","bg","bg","bg","bg","bg"],"pts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,3,5,3,3,2,1,0,0,0,0,0,0,0,1,0,0,0,1,0,0,4,23,52,94,133,169,219,245,286,343,409,480,583,703,918,1206,1611,2336,3357,4217,4850,5573,4131,2597,3135,3710,3275,2231,1553,1126,856,679,529,443],"peers":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],"det":{"CoAlign":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000001111111111111111111111111111111111111111110011111111110000000000","cd":"00000000000000000000000000000011000001111111111111111111111111111111111111111110111111111110000000000"},"CoBEVT":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000100100100111111111100110011111111111111111111101011111111110000000000","cd":"00000000000000000000000000000111100111111111111111110111011111111111111111111101011111111110000000000"},"F-Cooper":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000101100001000000000011110111111111111111100101111111110000000000","cd":"00000000000000000000000000000011111011111111111111111111111111111111111111111110111111111110000000000"},"AttFuse":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000001111111111111111111110111111111110000000000","cd":"00000000000000000000000000000000000000001000000000000000001111111111111111111110111111111110000000000"},"Ego only":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000011111111111111111111111011111111110000000000","cd":"00000000000000000000000000000000000000000000000000000000011111111111111111111111111111111110000000000"}},"video":{"fps":10,"counts":[20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260]}},"X1_m006_C2":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240],"cond":["bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","C4","C4","C4","C4","bg","bg","bg","C2","C3","C3","C3","C2","C3","C2","C2","C2","C2","C2","C2","C2","C2","C2","C2","C2","C2","C2","C2","C2","C2","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","bg","bg","bg","bg","bg","bg","bg","bg","bg"],"pts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,5,7,2,3,2,1,0,0,0,0,0,0,0,1,0,0,0,1,0,0,4,25,51,95,132,168,208,244,296,337,402,491,598,728,923,1199,1604,2321,3348,4245,4852,5596,4151,2623,3128,3701,3285,2238,1555,1138,855,671,558,449],"peers":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],"det":{"CoAlign":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000011111111111111111111111111111111111111111110011111111110000000000","cd":"00000000000000000000000000000000000011111111111111111111111111111111111111111110111111111110000000000"},"CoBEVT":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000010011111111111111111100010011111111111111111111111011111111110000000000","cd":"00000000000000000000000000000111011111111111111111100011011111111111111111111111011111111110000000000"},"F-Cooper":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000001100100001000000000001110111111111111111100001111111110000000000","cd":"00000000000000000000000000000011111111111111111111111111111111111111111111111100111111111110000000000"},"AttFuse":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000001100000000000000000000111111111111111111110111111111110000000000","cd":"00000000000000000000000000000000000001100100000000000000000111111111111111111110111111111110000000000"},"Ego only":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000011111111111111111111111011111111110000000000","cd":"00000000000000000000000000000000000000000000000000000000011111111111111111111111111111111110000000000"}},"video":{"fps":10,"counts":[20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260]}},"X1_m006_C3":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240],"cond":["bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","C4","C4","C4","C4","C4","C4","C1","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","bg","bg","bg","bg","bg","bg","bg","bg","bg"],"pts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,5,9,15,15,14,24,23,12,17,17,14,11,3,6,7,6,4,5,9,10,22,30,71,110,151,167,188,213,245,287,333,399,476,585,728,923,1195,1620,2348,3327,4233,4845,5589,4104,2562,3112,3709,3279,2232,1540,1114,854,676,557,451],"peers":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],"det":{"CoAlign":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000001111111111111111111111111111111111111111110011111111110000000000","cd":"00000000000000000000000000000000000001111111111111111111111111111111111111111110111111111110000000000"},"CoBEVT":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000111111111111111111111111111111111111111111101011111111110000000000","cd":"00000000000000000000000000000001000111111111111111111111111111111111111111111101011111111110000000000"},"F-Cooper":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000001101101111111111010111111111111111111111100101111111110000000000","cd":"00000000000000000000000000000011111111111111111111111111111111111111111111111100111111111110000000000"},"AttFuse":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000001111111111101100000111111111111111111111111111111111110000000000","cd":"00000000000000000000000000000000000001111111111101100000111111111111111111111111111111111110000000000"},"Ego only":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000001101110110111110011111111111111111111111111011111111110000000000","cd":"00000000000000000000000000000000000001101110110111110011111111111111111111111111111111111110000000000"}},"video":{"fps":10,"counts":[20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260]}},"X1_m006_C4":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240],"cond":["bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","bg","bg","bg","bg","bg","C4","C4","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg"],"pts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1,4,3,3,4,3,4,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,8,6,0,0,0,17,35,38,41,48,51,51,66,66,71,75,92,89,60,2,0,0,0,0,0],"peers":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,2,2,2,2,2,2,2],"det":{"CoAlign":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000000000000000111111111111111111110000000000","cd":"00000000000000000000000000000000000000000000000000000000000000000000000111111111111111111110000000000"},"CoBEVT":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000000000000000111111111111111011010000000000","cd":"00000000000000000000000000000000000000000000000000000000000000000000000111111111111111111110000000000"},"F-Cooper":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000000000000000000011011111111101000000000000","cd":"00000000000000000000000000000000000000000000000000000000000000000000000111111111111111111110000000000"},"AttFuse":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000000000000000011111111111111111100000000000","cd":"00000000000000000000000000000000000000000000000000000000000000000000000011111111111111111100000000000"},"Ego only":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000000000000000111111111111110000000000000000","cd":"00000000000000000000000000000000000000000000000000000000000000000000000111111111111110000000000000000"}},"video":{"fps":10,"counts":[20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260]}},"X1_m006_C5":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240],"cond":["bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","C4","C4","C4","C4","C4","C4","C4","C4","C4","bg","bg","bg","bg","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg"],"pts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,3,5,3,3,2,1,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,6,24,49,74,102,131,160,205,251,282,303,338,379,412,460,500,559,591,612,627,623,610,588,616,640,691,693,664,652,596,557,462,359],"peers":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,2,2,2,2,2,2,2,2,2,2,2],"det":{"CoAlign":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000001111111111111111111111111111111111111111111111111111110000000000","cd":"00000000000000000000000000000011000001111111111111111111111111111111111111111111111111111110000000000"},"CoBEVT":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000100100100111111111100110000111111111111111111111111111111110000000000","cd":"00000000000000000000000000000111100111111111111111110111001111111111111111111111111111111110000000000"},"F-Cooper":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000101100001000000000001110111111111111111111111111111110000000000","cd":"00000000000000000000000000000011111011111111111111111111111111111111111111111111111111111110000000000"},"AttFuse":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000111111111111111111111111111111110000000000","cd":"00000000000000000000000000000000000000001000000000000000000111111111111111111111111111111110000000000"},"Ego only":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000111111111111111111111111111111110000000000","cd":"00000000000000000000000000000000000000000000000000000000001111111111111111111111111111111110000000000"}},"video":{"fps":10,"counts":[20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260]}},"X2_m001_C1":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240],"cond":["C4","C4","C4","C4","C4","C4","bg","bg","bg","bg","C4","bg","bg","bg","C4","C4","bg","bg","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C3","C1","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg"],"pts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,2,2,4,0,5,5,10,9,15,70,56,112,137,156,179,210,245,292,359,460,577,775,1099,1550,2440,3630,4170,5245,4539,3526,2934,2845,2106,1347,920,669,522,400,321,270,226],"peers":[1,1,1,1,1,1,0,0,0,0,1,0,0,0,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,1,1,1,1,1,2,2,2,1,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],"det":{"CoAlign":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"11110100001000101111100000000000000000000111111111111111111111111111111111111001111111111110000000000","cd":"11110100001000111111100000000000000000000111111111111111111111111111111111111011111111111110000000000"},"CoBEVT":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000011101111111011111111111111111111111101111111111110000000000","cd":"00000000000000000111000000000000000000000011101111111111111111111111111111111101111111111110000000000"},"F-Cooper":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000100110001010100111111111111111101001001111111110000000000","cd":"00000000000000001111100000000000000000001111111111111111111111111111111111111011111111111110000000000"},"AttFuse":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000001010111111111111111111111101111111111110000000000","cd":"00000000000000000110000000000000000000000000000000011010111111111111111111111111111111111110000000000"},"Ego only":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000011011111111111111111111111101111111111110000000000","cd":"00000000000000000000000000000000000000000000000000011011111111111111111111111111111111111110000000000"}},"video":{"fps":10,"counts":[20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260]}},"X3_m001_C1":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240],"cond":["bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C3","C3","C1","C1","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg"],"pts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,4,4,2,2,27,53,77,106,134,154,164,190,217,255,299,344,426,541,646,838,1106,1450,2058,2963,4077,4843,5075,4226,3041,2063,1478,1108,827,664,533,427,353,308,262],"peers":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"det":{"CoAlign":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000001111111111111111111111111111111111111111111111111111110000000000","cd":"00000000000000000000000000000000000001111111111111111111111111111111111111111111111111111110000000000"},"CoBEVT":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000001101101111101111111111111111111111111111111111110000000000","cd":"00000000000000000000000000000000000000000001111111111101111111111111111111111111111111111110000000000"},"F-Cooper":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000001000000000011110111111111111111111111111111111111110000000000","cd":"00000000000000000000000000000000000001111111111111111111111111111111111111111111111111111110000000000"},"AttFuse":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000001100111111111111111111111111111111111110000000000","cd":"00000000000000000000000000000000000000111111111111111111111111111111111111111111111111111110000000000"},"Ego only":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000011100111111111111111111111111111111111110000000000","cd":"00000000000000000000000000000000000000000000000000011111111111111111111111111111111111111110000000000"}},"video":{"fps":10,"counts":[20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248]}},"T1_m001_C1":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240],"cond":["bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","C4","bg","bg","bg","bg","bg","C4","C4","bg","bg","bg","bg","bg","bg","bg","C4","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C3","C3","C1","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","bg","bg","bg","bg","bg"],"pts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,3,5,4,3,3,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,3,3,2,7,8,13,20,26,38,48,68,79,91,112,128,157,203,250,320,421,559,830,1317,2469,3271,4370,5669,5479,4692,3396,2055,1346,938],"peers":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"det":{"CoAlign":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000011111111010000001111111111111111111111111111111111111111111111111110000000000","cd":"00000000000000000000000011111111110000001111111111111111111111111111111111111111111111111110000000000"},"CoBEVT":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000011000000000111000111011100011111111111111111111111111100111110000000000","cd":"00000000000000000000000000000011110000001111000111111111111111111111111111111111111100111110000000000"},"F-Cooper":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000001111111110111111111111110111111111111111111001101110000000000","cd":"00000000000000000000000000000001110000001111111111111111111111111111111111111111111111111110000000000"},"AttFuse":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000001100000001111111110011111111111111111111111111111111111111110000000000","cd":"00000000000000000000000000000001110000001111111111111111111111111111111111111111111111111110000000000"},"Ego only":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000011110000000000000000000000000010111111111111111111111111111111110000000000","cd":"00000000000000000000000000111110000000000000000000000000011111111111111111111111111111111110000000000"}},"video":{"fps":10,"counts":[20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242]}},"T2_m001_C1":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240],"cond":["C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","C4","C4","C4","bg","C4","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","bg","bg","bg","bg","bg"],"pts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,7,1,0,1,3,1,1,1,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,2,4,3,7,21,51,77,88,108,126,169,203,247,329,442,570,757,1115,1731,2893,3565,4466,5498,5826,4888,4249,3215,2078,1456,1059],"peers":[1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],"det":{"CoAlign":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000111111111011111111111111111111111111111111111111110000000000","cd":"00000000000000000000000000000000000000000111111111011111111111111111111111111111111111111110000000000"},"CoBEVT":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000110101110011111101011011111111111111111111101111110000000000","cd":"00000000000000000000000000000000000000000111111111011111101111111111111111111111111111111110000000000"},"F-Cooper":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000010111111111111111111111111101010000000000","cd":"00000000000000000000000000000000000000000111111111111111111111111111111111111111111111111110000000000"},"AttFuse":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000100000000000000000001111111111111111111111111111110000000000","cd":"00000000000000000000000000000000000000000111111111011101101111111111111111111111111111111110000000000"},"Ego only":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000000011111111111111111111111111110000000000","cd":"00000000000000000000000000000000000000000000000001000000000001111111111111111111111111111110000000000"}},"video":{"fps":10,"counts":[20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260]}},"M1_m001_C1":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240],"cond":["C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C3","C3","C3","C3","C3","C3","C1","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg"],"pts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,8,13,22,26,22,8,2,27,88,166,275,386,517,607,784,954,1264,1674,2378,3583,4821,5536,5889,6485,6733,6454,5067,2774,1708,1615,1896,2298,2843,3266,3295,3145,3203,3385,3488,3565,3609,3628],"peers":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"det":{"CoAlign":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000011110000101111111001111111111111111111111111110101111110000110000000000","cd":"00000000000000000000000000000011110000101111111001111111111111111111111111111101111110000110000000000"},"CoBEVT":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000011110111101010101011010110100010111111111111111101110000000010000110000000000","cd":"00000000000000000000000011111111111111111111110110100010111111111111111111110000000010000110000000000"},"F-Cooper":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000010000000100000011000000010001000011111111111111111110000000000000110000000000","cd":"00000000000000000000000011111111111111111111111111111110111111111111111111111001111110000110000000000"},"AttFuse":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000111110111111111111111111101101010010000110000000000","cd":"00000000000000000000000011111111111111111111111100111110111111111111111111100011111110000110000000000"},"Ego only":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000001111110011111111111111111111101111000000110000000000","cd":"00000000000000000000000000000000000000000000000001111110011111111111111111111101111110000110000000000"}},"video":{"fps":10,"counts":[20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256]}},"L1_m001_C1":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240],"cond":["C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C3","C3","C3","C3","C3","C3","C3","C3","C3","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg"],"pts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,7,16,31,44,67,94,118,131,142,159,170,167,166,173,168,164,172,150,153,172,174,180,199,227,223,240,249,280,292,339],"peers":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"det":{"CoAlign":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000001101100011111111111111111111111110000000000","cd":"00000000000000000000000000000000000000000000000000000000001101100011111111111111111111111110000000000"},"CoBEVT":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000110000011111111111111111111111110000000000","cd":"00000000000000000000000000000000000000000000000000000000000110000011111111111111111111111110000000000"},"F-Cooper":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000001110000001111111111111111111111110000000000","cd":"00000000000000000000000000000000000000000000000000000000001110000001111111111111111111111110000000000"},"AttFuse":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000001000000000100011111111111111111110000000000","cd":"00000000000000000000000000000000000000000000000000000000001000000000100011111111111111111110000000000"},"Ego only":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000000000011111111111111111111111110000000000","cd":"00000000000000000000000000000000000000000000000000000000000000000011111111111111111111111110000000000"}},"video":{"fps":10,"counts":[20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234]}},"L2_m001_C1":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240],"cond":["C4","C4","bg","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3"],"pts":[1,1,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,10,15,25,29,45,55,57,73,97,118,134,155,173,207,220,234,264,293,335],"peers":[1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"det":{"CoAlign":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000000000000000000000000001111111110000000000","cd":"00000000000000000000000000000000000000000000000000000000000000000000000000000000001111111110000000000"},"CoBEVT":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000000000000000000000000010111111110000000000","cd":"00000000000000000000000000000000000000000000000000000000000000000000000000000000011111111110000000000"},"F-Cooper":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000000000000000000000000011111111110000000000","cd":"00000000000000000000000000000000000000000000000000000000000000000000000000000000011111111110000000000"},"AttFuse":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000000000000000000000000001111111110000000000","cd":"00000000000000000000000000000000000000000000000000000000000000000000000000000000001111111110000000000"},"Ego only":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000000000000000000000000001101111110000000000","cd":"00000000000000000000000000000000000000000000000000000000000000000000000000000000001101111110000000000"}},"video":{"fps":10,"counts":[20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260]}},"R1_m001_C1":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240],"cond":["bg","C4","bg","bg","bg","C4","bg","bg","bg","bg","bg","C4","bg","bg","bg","bg","C4","bg","bg","bg","bg","bg","bg","C4","bg","bg","bg","bg","bg","bg","C4","C4","C4","C4","C4","C4","C4","C4","C4","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","bg","bg","bg","bg","bg","bg","bg"],"pts":[3,2,3,3,3,2,3,3,3,3,3,2,3,3,3,3,2,4,4,4,4,6,3,2,2,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,18,32,34,34,43,44,45,56,58,58,69,82,89,108,127,135,158,199,239,288,396,503,725,1042,1644,2220,3410,3496,2060,1519,2826,3067,2827,2317,1887,1156],"peers":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,1,2,2,2,1,2,2,2,2,1,2,2,2,2,1,1,1,2,2,2,2,2,2,2],"det":{"CoAlign":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000001111111111111111111111111111111111111111111111111111110001111110000000000","cd":"00000000000000000000000000001111111111111111111111111111111111111111111111111111110011111110000000000"},"CoBEVT":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000001000000000011100001001100011111111111101111111111111110000111110000000000","cd":"00000000000000000000000000001011101111011100111001100011111111111101111111111111110000111110000000000"},"F-Cooper":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000001111111111110111101111100101111111111111111111111111110001111110000000000","cd":"00000000000000000000000000001111111111111111111111111101111111111111111111111111110011111110000000000"},"AttFuse":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000011111111110001111111111001111111111111111111111111110001111110000000000","cd":"00000000000000000000000000000011111111110001111111111001111111111111111111111111110011111110000000000"},"Ego only":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000001000000000000000000000000001111111111111111111111111111001111110000000000","cd":"00000000000000000000000000001100000000000000000000010001111111111111111111111111111001111110000000000"}},"video":{"fps":10,"counts":[20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260]}},"P1_m001_C1":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240],"cond":["bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","bg","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C4","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C1","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3","C3"],"pts":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,23,27,30,44,56,80,98,124,174,218,272,336,394,446,476,532,575,611,665,699,737,759,796,924,1063,1296,1538,1815,1958,2118,2294,2773,3544,3830,3991,4088,3847],"peers":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"det":{"CoAlign":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000111111111111111111111111111110000000000000","cd":"00000000000000000000000000000000000000000000000000000000000111111111111111111111111111110000000000000"},"CoBEVT":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000000001111111111111111111111110000000000000","cd":"00000000000000000000000000000000000000000000000000000011111111111111111111111111111111110000000000000"},"F-Cooper":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000011111101111111111111111111111111111000000000000","cd":"00000000000000000000000000000000000000000000000000000011111111111111111111111111111111111000000000000"},"AttFuse":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000001111111111111111111111111110000000000000","cd":"00000000000000000000000000000000000000000000000000000000000001111111111111111111111111110000000000000"},"Ego only":{"counts":[60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260],"iou":"00000000000000000000000000000000000000000000000000000000000001111111111111111111111111110000000000000","cd":"00000000000000000000000000000000000000000000000000000000000001111111111111111111111111110000000000000"}},"video":{"fps":10,"counts":[20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240]}}},"sc":{"X1_m006_C1":{"template":"X1","name":"straight crossing, parked occluder","family":"X","nhtsa":"straight crossing paths (SCP)","town":"Town04","cond":"C1","occluder_kind":["O-PK","O-PK","O-PK"],"connected_occluder":false,"peer_modes":["queue","follow_ego"],"n_bg":30,"ego_speed":10.18254936494042,"conflict_speed":8.187676830927323,"occ_share":1.0},"X1_m006_C2":{"template":"X1","name":"straight crossing, parked occluder","family":"X","nhtsa":"straight crossing paths (SCP)","town":"Town04","cond":"C2","occluder_kind":["O-PK","O-PK","O-PK"],"connected_occluder":false,"peer_modes":["queue","cross_far","follow_ego"],"n_bg":32,"ego_speed":10.18254936494042,"conflict_speed":8.187676830927323,"occ_share":1.0},"X1_m006_C3":{"template":"X1","name":"straight crossing, parked occluder","family":"X","nhtsa":"straight crossing paths (SCP)","town":"Town04","cond":"C3","occluder_kind":[],"connected_occluder":false,"peer_modes":["queue","follow_ego"],"n_bg":34,"ego_speed":10.18254936494042,"conflict_speed":8.187676830927323,"occ_share":1.0},"X1_m006_C4":{"template":"X1","name":"straight crossing, parked occluder","family":"X","nhtsa":"straight crossing paths (SCP)","town":"Town04","cond":"C4","occluder_kind":["O-PK","O-PK","O-PK"],"connected_occluder":false,"peer_modes":["queue","follow_ego"],"n_bg":30,"ego_speed":10.18254936494042,"conflict_speed":8.187676830927323,"occ_share":1.0},"X1_m006_C5":{"template":"X1","name":"straight crossing, parked occluder","family":"X","nhtsa":"straight crossing paths (SCP)","town":"Town04","cond":"C5","occluder_kind":["O-PK","O-PK","O-PK"],"connected_occluder":false,"peer_modes":["queue","follow_ego"],"n_bg":30,"ego_speed":10.18254936494042,"conflict_speed":8.187676830927323,"occ_share":1.0},"X2_m001_C1":{"template":"X2","name":"blind corner (buildings)","family":"X","nhtsa":"straight crossing paths (SCP)","town":"Town05","cond":"C1","occluder_kind":["O-GE"],"connected_occluder":false,"peer_modes":["queue","follow_ego","follow_ego"],"n_bg":34,"ego_speed":8.034613057267642,"conflict_speed":11.85976862338612,"occ_share":1.0},"X3_m001_C1":{"template":"X3","name":"masked far lane (car stopped in the near lane)","family":"X","nhtsa":"straight crossing paths (SCP)","town":"Town05","cond":"C1","occluder_kind":["O-ST","O-ST","O-ST"],"connected_occluder":false,"peer_modes":["queue"],"n_bg":56,"ego_speed":10.793748956632305,"conflict_speed":9.88482293928488,"occ_share":0.95},"T1_m001_C1":{"template":"T1","name":"unprotected left turn, hidden by an oncoming left-turner","family":"T","nhtsa":"left turn across path, opposite direction (LTAP/OD)","town":"Town05","cond":"C1","occluder_kind":["O-ST","O-ST"],"connected_occluder":true,"peer_modes":[],"n_bg":33,"ego_speed":7.469592837606951,"conflict_speed":11.863486368079403,"occ_share":1.0},"T2_m001_C1":{"template":"T2","name":"hidden follower turns left in front of the ego","family":"T","nhtsa":"left turn across path, opposite direction (LTAP/OD)","town":"Town04","cond":"C1","occluder_kind":["O-HF"],"connected_occluder":false,"peer_modes":["queue","follow_ego"],"n_bg":38,"ego_speed":8.06317777737923,"conflict_speed":6.836584824041424,"occ_share":1.0},"M1_m001_C1":{"template":"M1","name":"right turn into the ego's lane","family":"M","nhtsa":"right turn into path (RTIP)","town":"Town04","cond":"C1","occluder_kind":["O-PK","O-PK","O-PK"],"connected_occluder":false,"peer_modes":["queue"],"n_bg":58,"ego_speed":9.242884305514805,"conflict_speed":7.507815943892785,"occ_share":0.9625},"L1_m001_C1":{"template":"L1","name":"two-lane cut-in from beyond an adjacent car","family":"L","nhtsa":"changing lanes, same direction","town":"Town04","cond":"C1","occluder_kind":["O-AJ"],"connected_occluder":false,"peer_modes":["ahead_ego"],"n_bg":55,"ego_speed":13.82033670938842,"conflict_speed":9.642686932914843,"occ_share":1.0},"L2_m001_C1":{"template":"L2","name":"cut-in from in front of a car it is leading in the adjacent lane","family":"L","nhtsa":"changing lanes, same direction","town":"Town05","cond":"C1","occluder_kind":["O-AJ"],"connected_occluder":true,"peer_modes":["follow_ego"],"n_bg":17,"ego_speed":12.294281109797453,"conflict_speed":6.888961819575693,"occ_share":0.95},"R1_m001_C1":{"template":"R1","name":"lead car cuts out and reveals a stopped car","family":"R","nhtsa":"lead vehicle stopped (LVS)","town":"Town03","cond":"C1","occluder_kind":["O-LD"],"connected_occluder":false,"peer_modes":["ahead_adjacent","follow_ego"],"n_bg":42,"ego_speed":12.493743304415425,"conflict_speed":null,"occ_share":1.0},"P1_m001_C1":{"template":"P1","name":"pull-out from a row of parked cars","family":"P","nhtsa":"vehicle(s) not making a manoeuvre - opposite / parking manoeuvre (entering roadway)","town":"Town05","cond":"C1","occluder_kind":["O-PK","O-PK","O-PK"],"connected_occluder":false,"peer_modes":["ahead_ego"],"n_bg":26,"ego_speed":9.325030539782734,"conflict_speed":4.599411186231603,"occ_share":0.95}}};
+  const NS = 'http://www.w3.org/2000/svg';
+  const tip = document.getElementById('tip');
+  function el(tag, attrs, parent, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function h(tag, attrs, parent, html) {
+    const e = document.createElement(tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (html != null) e.innerHTML = html;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function showTip(evt, html) {
+    tip.innerHTML = html; tip.hidden = false;
+    const r = tip.getBoundingClientRect();
+    let x = evt.clientX + 14, y = evt.clientY + 14;
+    if (x + r.width > window.innerWidth - 8) x = evt.clientX - r.width - 14;
+    if (y + r.height > window.innerHeight - 8) y = evt.clientY - r.height - 14;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hideTip() { tip.hidden = true; }
+  function hover(node, html) {
+    node.addEventListener('pointermove', e => showTip(e, html));
+    node.addEventListener('pointerleave', hideTip);
+    node.setAttribute('tabindex', '0');
+    node.addEventListener('focus', () => { const b = node.getBoundingClientRect(); showTip({ clientX: b.right, clientY: b.top }, html); });
+    node.addEventListener('blur', hideTip);
+  }
+
+  // ---------- dumbbell charts
+  function dumbbell(id, rows, A, B) {
+    A = A || { k: 'ap', c: 'var(--s1)', lab: 'AP@0.7' }; B = B || { k: 'rec', c: 'var(--s2)', lab: 'IDC recall' };
+    const W = 500, rowH = 30, m = { l: 210, r: 14, t: 10, b: 30 };
+    const H = m.t + rows.length * rowH + m.b, iw = W - m.l - m.r;
+    const x = v => m.l + v * iw;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': A.lab + ' and ' + B.lab + ' per row' }, document.getElementById(id));
+    for (let t = 0; t <= 1.0001; t += 0.2) {
+      el('line', { x1: x(t), x2: x(t), y1: m.t, y2: H - m.b, stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
+      el('text', { x: x(t), y: H - m.b + 18, 'text-anchor': 'middle' }, svg, t.toFixed(1));
+    }
+    rows.forEach((d, i) => {
+      const y = m.t + i * rowH + rowH / 2;
+      el('text', { x: m.l - 10, y: y + 4, 'text-anchor': 'end', class: 'lbl' }, svg, d.name);
+      el('line', { x1: x(d[A.k]), x2: x(d[B.k]), y1: y, y2: y, stroke: 'var(--s-muted)', 'stroke-width': 2, 'stroke-linecap': 'round' }, svg);
+      [A, B].forEach(S => {
+        el('circle', { cx: x(d[S.k]), cy: y, r: 5.5, fill: S.c, stroke: 'var(--surface)', 'stroke-width': 2 }, svg);
+        const hc = el('circle', { cx: x(d[S.k]), cy: y, r: 12, class: 'hit' }, svg);
+        let html = `<b>${d.name}</b><br>${S.lab}: ${d[S.k].toFixed(3)}`;
+        if (S.k === 'rec' && d.reclo != null) html += ` [${d.reclo.toFixed(2)}–${d.rechi.toFixed(2)}]`;
+        if (S.k === 'ap' && d.aplo != null) html += ` [${d.aplo.toFixed(2)}–${d.aphi.toFixed(2)}]`;
+        hover(hc, html);
+      });
+    });
+  }
+  function bars(id, cats, series) {
+    const W = 900, H = 300, m = { l: 40, r: 10, t: 14, b: 40 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b, gw = iw / cats.length, bw = Math.min(26, (gw - 18) / series.length);
+    const y = v => m.t + ih - v * ih;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Grouped bar chart' }, document.getElementById(id));
+    for (let t = 0; t <= 1.0001; t += 0.25) {
+      el('line', { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
+      el('text', { x: m.l - 6, y: y(t) + 4, 'text-anchor': 'end' }, svg, t.toFixed(2).replace(/0$/, ''));
+    }
+    cats.forEach((c, i) => {
+      const gx = m.l + i * gw + (gw - bw * series.length - 2 * (series.length - 1)) / 2;
+      series.forEach((s, j) => {
+        const v = s.vals[i]; if (v == null) return;
+        const x0 = gx + j * (bw + 2);
+        el('rect', { x: x0, y: y(v), width: bw, height: Math.max(1, y(0) - y(v)), fill: s.color, rx: 2 }, svg);
+        const hc = el('rect', { x: x0 - 1, y: m.t, width: bw + 2, height: ih, class: 'hit' }, svg);
+        hover(hc, `<b>${c}</b><br>${s.name}: ${v.toFixed(2)}`);
+      });
+      el('text', { x: m.l + i * gw + gw / 2, y: H - m.b + 18, 'text-anchor': 'middle', class: 'lbl' }, svg, c);
+    });
+  }
+  function slope(id, left, right, lt, rt) {
+    const W = 460, H = 250, m = { t: 34, b: 14 }, xl = 150, xr = 310;
+    const n = left.length, y = r => m.t + r * (H - m.t - m.b) / (n - 1);
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Rank change chart' }, document.getElementById(id));
+    el('text', { x: xl, y: 16, 'text-anchor': 'middle', class: 'ttl' }, svg, lt);
+    el('text', { x: xr, y: 16, 'text-anchor': 'middle', class: 'ttl' }, svg, rt);
+    left.forEach((d, i) => {
+      const j = right.findIndex(r => r[0] === d[0]);
+      const moved = Math.abs(i - j) >= 2;
+      el('line', { x1: xl, y1: y(i), x2: xr, y2: y(j), stroke: moved ? 'var(--s2)' : 'var(--s-muted)', 'stroke-width': moved ? 2.5 : 1.5 }, svg);
+      el('circle', { cx: xl, cy: y(i), r: 4.5, fill: moved ? 'var(--s2)' : 'var(--s1)' }, svg);
+      el('circle', { cx: xr, cy: y(j), r: 4.5, fill: moved ? 'var(--s2)' : 'var(--s1)' }, svg);
+      el('text', { x: xl - 10, y: y(i) + 4, 'text-anchor': 'end', class: 'lbl' }, svg, `${i + 1}. ${d[0]} ${d[1].toFixed(3)}`);
+    });
+    right.forEach((d, j) => el('text', { x: xr + 10, y: y(j) + 4, class: 'lbl' }, svg, `${j + 1}. ${d[0]} ${d[1].toFixed(3)}`));
+  }
+  const byName = n => D.mods.find(d => d.name === n);
+  dumbbell('ch-h1', [
+    { name: 'All peers (clean)', ap: 0.712, rec: 0.810 },
+    { name: 'Drop one random peer', ap: 0.706, rec: 0.248 },
+    { name: 'Drop the witness peer', ap: 0.706, rec: 0.052 },
+    { name: 'No peers (ego only)', ap: 0.529, rec: 0.033 }]);
+  dumbbell('ch-h2', D.mods, { k: 'all', c: 'var(--s1)', lab: 'Recall, all objects' }, { k: 'rec', c: 'var(--s2)', lab: 'IDC recall IoU 0.5' });
+  bars('ch-h3', ['CoAlign', 'CoBEVT', 'AttFuse', 'DiscoNet', 'F-Cooper', 'CoAlign ego-only'], [
+    { name: 'C1 one peer sees V', color: 'var(--c1)', vals: [0.81, 0.58, 0.36, 0.36, 0.44, 0.03] },
+    { name: 'C2 two peers see V', color: 'var(--c2)', vals: [0.98, 0.73, 0.52, 0.54, 0.45, 0.04] },
+    { name: 'C3 ego sees V', color: 'var(--c3)', vals: [0.93, 0.90, 0.92, 0.93, 0.88, 0.92] },
+    { name: 'C4 hidden, no interaction', color: 'var(--c4)', vals: [0.68, 0.54, 0.52, 0.47, 0.61, 0.03] }]);
+  slope('ch-h4', [['CoAlign', 0.712], ['CoBEVT', 0.601], ['AttFuse', 0.566], ['DiscoNet', 0.566], ['F-Cooper', 0.558]],
+    [['F-Cooper', 0.969], ['CoBEVT', 0.826], ['DiscoNet', 0.813], ['CoAlign', 0.810], ['AttFuse', 0.726]], 'AP@0.7', 'IDC recall 2 m');
+  dumbbell('ch-imp', D.imps);
+  dumbbell('ch-f1', D.mods.slice(0, 5), { k: 'rec', c: 'var(--s1)', lab: 'IDC recall IoU 0.5' }, { k: 'cd', c: 'var(--s2)', lab: 'IDC recall 2 m' });
+
+
+  // ---------- scene players
+  const DESC = {
+    X1: 'The ego drives straight through a junction. A row of parked cars on the corner hides V, which crosses from the side road. A car queued on V’s road sees it.',
+    X2: 'A blind urban corner. Buildings hide V on the side road; no vehicle is needed to occlude it.',
+    X3: 'A car stopped in the near lane of the cross road hides V, which crosses in the far lane.',
+    T1: 'The ego turns left across oncoming traffic. An oncoming car waiting to turn left hides V, which goes straight. Here the occluding car is itself connected and is V’s only witness.',
+    T2: 'Hidden follower: V drives close behind an oncoming car, then turns left across the ego’s path.',
+    M1: 'V turns right out of a side road into the ego’s lane, hidden by parked cars at the corner.',
+    L1: 'A car driving alongside the ego hides V, which changes two lanes into the ego’s lane.',
+    L2: 'V drives just ahead of a car in the adjacent lane, which hides it from the ego, then cuts in.',
+    R1: 'The car ahead of the ego changes lanes and reveals a car stopped in the ego’s lane.',
+    P1: 'V pulls out of a row of parked cars into the ego’s lane.'
+  };
+  const MATCH = {
+    C1: 'Base scene: parked row hides V, one peer sees it, V crosses the ego’s path.',
+    C2: 'A second peer with a clear view of V is added. Two witnesses instead of one.',
+    C3: 'The parked row is removed. The ego sees V directly.',
+    C4: 'V’s timing is shifted by several seconds. It is still hidden and seen by one peer, but it passes long before the ego arrives.',
+    C5: 'V stops before the junction. No conflict ever happens.'
+  };
+  const OCC = { 'O-PK': 'parked cars', 'O-GE': 'buildings (map)', 'O-ST': 'stopped cars', 'O-LD': 'moving lead car', 'O-AJ': 'adjacent-lane car', 'O-HF': 'car V follows' };
+  const CC = { C1: 'var(--c1)', C2: 'var(--c2)', C3: 'var(--c3)', C4: 'var(--c4)', C0: 'var(--c0)' };
+  const MODELS = ['CoAlign', 'CoBEVT', 'F-Cooper', 'AttFuse', 'Ego only'];
+  const T0 = 1.0, T1 = 13.0;
+
+  function player(root, onTitle) {
+    root.innerHTML = '';
+    const v = h('video', { controls: '', muted: '', playsinline: '', preload: 'metadata' }, root);
+    v.muted = true;
+    const info = h('div', { class: 'pinfo' }, root);
+    const left = h('div', { style: 'display:flex;flex-direction:column;gap:10px;min-width:0' }, info);
+    const right = h('div', { class: 'tl', style: 'display:flex;flex-direction:column;gap:8px;min-width:0' }, info);
+    let cur = null, ph = null, xs = null;
+    function load(scene, desc) {
+      const s = D.sc[scene], tl = D.tl[scene];
+      cur = { scene, tl };
+      v.src = 'media/' + scene + '.mp4'; v.poster = 'media/' + scene + '.jpg';
+      const occ = (s.occluder_kind || []).filter((x, i, a) => a.indexOf(x) === i).map(k => `<code>${k}</code> ${OCC[k] || ''}`).join(', ') || 'none (removed in C3)';
+      const c1 = tl.cond.map((c, i) => c === 'C1' ? i : -1).filter(i => i >= 0);
+      const win = c1.length ? c1 : tl.cond.map((c, i) => i);
+      const hits = MODELS.map(mn => {
+        const d = tl.det[mn]; if (!d) return '';
+        const idx = {}; d.counts.forEach((c, i) => idx[c] = i);
+        let n = 0; win.forEach(i => { const j = idx[tl.counts[i]]; if (j != null && d.iou[j] === '1') n++; });
+        return `${mn} ${n}/${win.length}`;
+      }).join(' · ');
+      left.innerHTML = `<div class="ptitle">${s.template} · ${s.name}</div><p class="pdesc">${desc}</p>
+        <dl class="kv"><dt>Crash type</dt><dd>${s.nhtsa}</dd><dt>Town</dt><dd>${s.town}</dd>
+        <dt>Occluder</dt><dd>${occ}${s.connected_occluder ? ' (connected)' : ''}</dd>
+        <dt>Speeds</dt><dd>ego ${s.ego_speed.toFixed(1)} m/s${s.conflict_speed ? ', V ' + s.conflict_speed.toFixed(1) + ' m/s' : ', V stopped'}</dd>
+        <dt>Peers</dt><dd>${s.peer_modes.length + (s.connected_occluder ? 1 : 0)} connected, ${s.n_bg} background cars</dd>
+        <dt>${c1.length ? 'C1 window' : 'Whole clip'}</dt><dd>${c1.length ? (c1.length * 0.1).toFixed(1) + ' s, ' : ''}V detected at IoU 0.5 in: ${hits}</dd></dl>`;
+      drawTL(tl);
+      if (onTitle) onTitle(scene);
+    }
+    function drawTL(tl) {
+      right.innerHTML = '';
+      const W = 640, m = { l: 92, r: 8, t: 6 }, rh = 16, gap = 4;
+      const rows = ['V label', 'Ego pts on V'].concat(MODELS);
+      const H = m.t + rows.length * (rh + gap) + 22;
+      const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Per-frame timeline' }, right);
+      const iw = W - m.l - m.r;
+      xs = t => m.l + (t - T0) / (T1 - T0) * iw;
+      const cw = iw / ((T1 - T0) / 0.1);
+      rows.forEach((r, i) => el('text', { x: m.l - 8, y: m.t + i * (rh + gap) + rh - 4, 'text-anchor': 'end', class: 'rl' }, svg, r));
+      for (let i = 0; i < rows.length; i++) el('rect', { x: m.l, y: m.t + i * (rh + gap), width: iw, height: rh, fill: 'var(--grid)', rx: 2 }, svg);
+      tl.counts.forEach((c, i) => {
+        const t = c * 0.05, x0 = xs(t) - cw / 2;
+        const cd = tl.cond[i];
+        if (CC[cd]) el('rect', { x: x0, y: m.t, width: cw + 0.6, height: rh, fill: CC[cd] }, svg);
+        const p = tl.pts[i], hh = p <= 0 ? 0 : Math.max(2, Math.min(1, Math.log10(p + 1) / 3) * rh);
+        if (hh) el('rect', { x: x0, y: m.t + (rh + gap) + rh - hh, width: cw + 0.6, height: hh, fill: 'var(--ink-3)' }, svg);
+      });
+      MODELS.forEach((mn, k) => {
+        const d = tl.det[mn]; if (!d) return;
+        const y = m.t + (k + 2) * (rh + gap);
+        d.counts.forEach((c, i) => {
+          const x0 = xs(c * 0.05) - cw / 2;
+          if (d.iou[i] === '1') el('rect', { x: x0, y, width: cw + 0.6, height: rh, fill: 'var(--hit)' }, svg);
+          else if (d.cd[i] === '1') el('rect', { x: x0, y: y + rh * 0.3, width: cw + 0.6, height: rh * 0.4, fill: 'var(--near)' }, svg);
+        });
+      });
+      const yb = m.t + rows.length * (rh + gap);
+      [2, 4, 6, 8, 10, 12].forEach(t => el('text', { x: xs(t), y: yb + 12, 'text-anchor': 'middle' }, svg, t + ' s'));
+      el('line', { x1: xs(11), x2: xs(11), y1: m.t - 4, y2: yb, stroke: 'var(--bad)', 'stroke-width': 1, 'stroke-dasharray': '3 3' }, svg);
+      el('text', { x: xs(11) + 4, y: yb + 12, fill: 'var(--bad)' }, svg, '');
+      ph = el('line', { x1: xs(T0), x2: xs(T0), y1: m.t - 4, y2: yb, class: 'ph' }, svg);
+      const cl = el('rect', { x: m.l, y: 0, width: iw, height: yb, class: 'click' }, svg);
+      cl.addEventListener('click', e => {
+        const r = svg.getBoundingClientRect();
+        const t = T0 + ((e.clientX - r.left) / r.width * W - m.l) / iw * (T1 - T0);
+        seekT(Math.max(T0, Math.min(T1, t)));
+      });
+      h('div', { class: 'keys' }, right, '<span><i style="background:var(--c1)"></i>C1</span><span><i style="background:var(--c2)"></i>C2</span><span><i style="background:var(--c3)"></i>C3 visible</span><span><i style="background:var(--c4)"></i>C4</span><span><i style="background:var(--hit)"></i>detected, IoU ≥ 0.5</span><span><i style="background:var(--near)"></i>within 2 m only</span><span><i style="border-left:2px dashed var(--bad);width:2px;border-radius:0"></i>conflict time</span>');
+    }
+    function vidCounts() { return (cur && cur.tl.video && cur.tl.video.counts) || null; }
+    function seekT(t) {
+      const vc = vidCounts(); if (!vc) return;
+      let best = 0; vc.forEach((c, i) => { if (Math.abs(c * 0.05 - t) < Math.abs(vc[best] * 0.05 - t)) best = i; });
+      v.currentTime = (best + 0.5) / 10;
+    }
+    v.addEventListener('timeupdate', () => {
+      const vc = vidCounts(); if (!vc || !ph) return;
+      const i = Math.min(vc.length - 1, Math.max(0, Math.floor(v.currentTime * 10)));
+      const x = xs(vc[i] * 0.05); ph.setAttribute('x1', x); ph.setAttribute('x2', x);
+    });
+    return { load };
+  }
+
+  // gallery
+  const GAL = ['X1_m006_C1', 'X2_m001_C1', 'X3_m001_C1', 'T1_m001_C1', 'T2_m001_C1', 'M1_m001_C1', 'L1_m001_C1', 'L2_m001_C1', 'R1_m001_C1', 'P1_m001_C1'];
+  const thumbs = document.getElementById('thumbs');
+  const gp = player(document.getElementById('gal'), scene => {
+    thumbs.querySelectorAll('.thumb').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === scene ? 'true' : 'false'));
+  });
+  GAL.forEach(s => {
+    const sc = D.sc[s];
+    const b = h('button', { class: 'thumb', type: 'button', 'data-s': s, 'aria-pressed': 'false' }, thumbs,
+      `<img src="media/${s}.jpg" alt="" loading="lazy"><span><b>${sc.template}</b>${sc.name}</span>`);
+    b.addEventListener('click', () => gp.load(s, DESC[sc.template]));
+  });
+  gp.load(GAL[0], DESC.X1);
+
+  // matched set
+  const mseg = document.getElementById('mseg');
+  const mp = player(document.getElementById('mat'), scene => {
+    mseg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === scene ? 'true' : 'false'));
+  });
+  ['C1', 'C2', 'C3', 'C4', 'C5'].forEach(c => {
+    const s = 'X1_m006_' + c;
+    const b = h('button', { type: 'button', 'data-s': s, 'aria-pressed': 'false' }, mseg, c);
+    b.addEventListener('click', () => mp.load(s, MATCH[c]));
+  });
+  mp.load('X1_m006_C1', MATCH.C1);
+})();
+</script>
