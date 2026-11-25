@@ -758,6 +758,34 @@ def _bp(world, rng, name):
     return bp
 
 
+VIDEO = {'dir': None}                                      # --video_dir: also render RGB cameras (for figures)
+
+
+def spawn_video_cams(world, ego_actor, center_xy, out_dir):
+    """Roof camera on the ego at the LiDAR position, and a top-down camera over the scene. Every tick is saved as
+    <cam>/<world frame>.png. Returns (actors, info)."""
+    bl = world.get_blueprint_library()
+    cams, info = [], {}
+    for name, w, h, fov in (('roof', 960, 540, 100), ('top', 960, 540, 90)):
+        bp = bl.find('sensor.camera.rgb')
+        bp.set_attribute('image_size_x', str(w))
+        bp.set_attribute('image_size_y', str(h))
+        bp.set_attribute('fov', str(fov))
+        if name == 'roof':
+            cam = world.spawn_actor(bp, carla.Transform(carla.Location(x=0.0, z=1.9), carla.Rotation(pitch=-2.0)),
+                                    attach_to=ego_actor)
+        else:
+            z = 62.0
+            cam = world.spawn_actor(bp, carla.Transform(carla.Location(x=float(center_xy[0]), y=float(center_xy[1]),
+                                                                       z=z), carla.Rotation(pitch=-90.0)))
+            info['top'] = {'cx': float(center_xy[0]), 'cy': float(center_xy[1]), 'z': z, 'fov': fov, 'w': w, 'h': h}
+        d = os.path.join(out_dir, name)
+        os.makedirs(d, exist_ok=True)
+        cam.listen(lambda img, d=d: img.save_to_disk(os.path.join(d, '%08d.png' % img.frame)))
+        cams.append(cam)
+    return cams, info
+
+
 def record(client, world, rng_bg, L, roles, out, meta_extra, seed):
     rec = recorder_mod.Recorder(client, out, seed=seed)
     movers, actors = [], []
@@ -791,6 +819,11 @@ def record(client, world, rng_bg, L, roles, out, meta_extra, seed):
         generate.configure_tm(rec.tm, bg)
         for k in cav_actors:
             rec.add_vehicle_agent(k.actor)
+        cams, track = [], []
+        if VIDEO['dir']:
+            e_mid = roles['ego'].state(np.array([T_CONF - 2.0]))
+            cxy = 0.5 * (np.array([e_mid[0][0], e_mid[1][0]]) + conf)
+            cams, cam_info = spawn_video_cams(world, cav_actors[0].actor, cxy, VIDEO['dir'])
 
         # background cars yield: one that would come within 7 m of a scripted car's planned path in the next 2 s
         # brakes to a stop and stays (scripted cars cannot react; a TM car must not drive into them)
@@ -824,11 +857,25 @@ def record(client, world, rng_bg, L, roles, out, meta_extra, seed):
                 cmds.append(carla.command.ApplyTransform(k.actor, tf))
                 rec.speed_override[k.actor.id] = 3.6 * v
             client.apply_batch_sync(cmds, False)
+            if cams:
+                track.append({'count': count + 1, 't': round(t, 3), 'world_frame': world.get_snapshot().frame + 1,
+                              'roles': {r.name: [float(tf.location.x), float(tf.location.y), float(tf.rotation.yaw)]
+                                        for r, k in zip(cav_roles + others, movers)
+                                        for tf in [k.target(t)[0]]}})
 
         t0 = time.time()
         for _ in range(int(round(T_END / 0.05))):
             rec.tick(before_tick)
         ids = {r.name: k.actor.id for r, k in zip(cav_roles + others, movers)}
+        if cams:
+            for c in cams:
+                c.stop()
+                c.destroy()
+            ext = {r.name: [r.hl, r.hw] for r in cav_roles + others}
+            with open(os.path.join(VIDEO['dir'], 'track.json'), 'w') as f:
+                json.dump({'cam': cam_info, 'track': track, 'ext': ext, 'roles': {
+                    'ego': 'ego', 'conflict': 'conflict', 'peers': [p.name for p in roles['peers']],
+                    'occluders': [o.name for o in roles['occluders']]}}, f)
         meta = dict(meta_extra)
         meta.update({
             'conflict_time_s': T_CONF, 'conflict_count': int(round(T_CONF / 0.05)), 'conflict_xy': L.conflict_xy,
@@ -873,7 +920,9 @@ def main():
     ap.add_argument('--host', default='localhost')
     ap.add_argument('--port', type=int, default=2000)
     ap.add_argument('--plan_only', action='store_true')
+    ap.add_argument('--video_dir', default=None, help='also render roof and top-down RGB cameras into this folder')
     args = ap.parse_args()
+    VIDEO['dir'] = args.video_dir
     spec = yaml.safe_load(open(os.path.join(os.path.dirname(HERE), 'templates', args.template + '.yaml')))
     rng = random.Random(args.layout_seed)
     town = args.town or rng.choice(CFG['towns'])
