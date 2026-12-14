@@ -1,0 +1,35 @@
+Unmodified HEAL inference.py on OPV2V test; single-peer cars; nearest box within 2 m.
+phi_signed = witness yaw relative to ego, 0-180 deg. Errors: folded 0-90 (long axis), signed 0-180.
+
+== fcooper (593 frames with single-peer cars)
+  phi_signed     n  medFold  fold>45  medSign  sign>135
+    0-20       687      2.5     0.01      2.8      0.07
+   20-70        93     30.1     0.24     32.6      0.05
+   70-110       17     77.0     0.76     85.0      0.06
+  110-160        6     27.9     0.00    147.0      0.83
+  160-180      160      2.5     0.12    176.3      0.68
+
+== attfuse (593 frames with single-peer cars)
+  phi_signed     n  medFold  fold>45  medSign  sign>135
+    0-20       595      2.5     0.00      2.9      0.09
+   20-70        77     25.8     0.14     26.8      0.05
+   70-110       11     74.8     0.82     91.3      0.09
+  110-160        5     26.0     0.00    151.2      0.80
+  160-180      134      1.9     0.00    177.7      0.88
+
+== disco (593 frames with single-peer cars)
+  phi_signed     n  medFold  fold>45  medSign  sign>135
+    0-20       663      2.7     0.00      2.7      0.09
+   20-70        80     28.8     0.20     42.7      0.28
+   70-110       16     73.5     0.56     81.6      0.31
+  110-160        6     28.2     0.00    145.3      0.83
+  160-180      148      1.7     0.01      6.1      0.43
+
+== cobevt (593 frames with single-peer cars)
+  phi_signed     n  medFold  fold>45  medSign  sign>135
+    0-20       690      2.1     0.00      2.1      0.07
+   20-70        87      8.4     0.05     10.5      0.11
+   70-110       15      2.6     0.00      2.6      0.33
+  110-160        6     31.0     0.17    144.9      0.67
+  160-180      154      2.2     0.02      4.6      0.33
+
