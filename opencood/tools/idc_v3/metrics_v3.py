@@ -68,10 +68,15 @@ def match_centre(pred_corners, pred_score, gt_corners, gt_ids, radius):
     return s[order], out
 
 
+EXTRA_CRITS = {}    # name -> fn(frame, radius) -> (scores desc, gt id or -1); filled by idc_v4.metrics_ext
+
+
 def frame_matches(fr, crit, radius):
     if crit in IOU_CRITS:
         m = fr['matches'][float(crit[3:])]
         return np.asarray(m['score'], dtype=np.float64), np.asarray(m['gt_id'], dtype=np.int64)
+    if crit in EXTRA_CRITS:
+        return EXTRA_CRITS[crit](fr, radius)
     return match_centre(fr['pred_corners'], fr['pred_score'], fr['gt_corners'], fr['gt_ids'], radius)
 
 
@@ -280,11 +285,12 @@ def aggregate(per, scenes, early_s):
             h = sum(per[s][m][1][0] for s in scenes)
             n = sum(per[s][m][1][1] for s in scenes)
             out[m] = h / n if n else math.nan
-        else:
+        else:       # 'early' keeps the v3 names; other lead-time entries (idc_v4) are prefixed with their key
             leads = [x for s in scenes for x in per[s][m][1]]
-            out['early_med_s'] = float(np.median(leads)) if leads else math.nan
-            out['early_share'] = float(np.mean([x >= early_s for x in leads])) if leads else math.nan
-            out['n_events'] = len(leads)
+            pfx, nk = ('early', 'n_events') if m == 'early' else (m, m + '_n')
+            out[pfx + '_med_s'] = float(np.median(leads)) if leads else math.nan
+            out[pfx + '_share'] = float(np.mean([x >= early_s for x in leads])) if leads else math.nan
+            out[nk] = len(leads)
     return out
 
 
@@ -329,6 +335,7 @@ def bootstrap(per_by_model, scenes, reps, seed, early_s):
                     tot = float(cnt @ v[2])
                     out[m].append(float(cnt @ v[1]) / tot if tot else math.nan)
                 else:
+                    pfx, nk = ('early', 'n_events') if m == 'early' else (m, m + '_n')
                     w = cnt[v[2]]
                     k = w.sum()
                     if k:
@@ -337,12 +344,12 @@ def bootstrap(per_by_model, scenes, reps, seed, early_s):
                         med = float(v[1][order][np.searchsorted(cw, k / 2.0)]) if k % 2 else \
                             0.5 * (v[1][order][np.searchsorted(cw, k / 2.0)] +
                                    v[1][order][np.searchsorted(cw, k / 2.0 + 1)])
-                        out['early_med_s'].append(float(med))
-                        out['early_share'].append(float(w @ (v[1] >= early_s)) / k)
+                        out[pfx + '_med_s'].append(float(med))
+                        out[pfx + '_share'].append(float(w @ (v[1] >= early_s)) / k)
                     else:
-                        out['early_med_s'].append(math.nan)
-                        out['early_share'].append(math.nan)
-                    out['n_events'].append(int(k))
+                        out[pfx + '_med_s'].append(math.nan)
+                        out[pfx + '_share'].append(math.nan)
+                    out[nk].append(int(k))
     return samples
 
 

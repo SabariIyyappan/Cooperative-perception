@@ -85,3 +85,68 @@
   CoBEVT).
 - **User decision:** keep RQ2 as planned (cause → yaw-augmentation fix → real data). RQ1 adds an oracle-full system
   with rotated headings.
+
+## 5. RQ1 metric definitions (written 2026-12-14, before any metrics_ext result)
+
+All in `idc_v4/metrics_ext.py`, on top of `idc_v3/metrics_v3.py`. Score threshold 0.2, centre radius 2 m.
+
+- **Heading-aware matching.** Greedy by descending score. A prediction matches the nearest unmatched ground-truth
+  box whose BEV centre is within 2 m **and** whose heading error is ≤ 30°.
+  - `cdh2.0` (primary, as pre-registered in §1): folded error, 0–90°.
+  - `cdhs2.0` (secondary): signed error, 0–180°, so a box pointing backwards also fails.
+  - Each criterion gives the full v3 family: AP, IDC-AP, IDC recall, per-condition recall.
+- **IDC heading error.** Over IDC object-frames detected under `cd2.0` (score ≥ 0.2), the heading error of the
+  matched box: median, 90th percentile, and share > 30°, folded and signed.
+- **Lead time.** As v3 (3 consecutive frames, early = lead ≥ 2 s), computed under `cd2.0`, `cdh2.0` and `cdhs2.0`.
+- **False positives near the ego path.**
+  - The corridor is every point within 2.0 m of the ego's logged path over the next 4 s, plus the segment from the
+    ego origin to 5 m ahead. It is built in the current ego frame from the dump's ego poses.
+  - Metric: predictions with score ≥ 0.2, unmatched under `cd2.0`, whose centre is inside the corridor, per frame.
+- **Competing metrics** (Risk-AP, EC-IoU AP, RTL-weighted recall) come later, after the literature check fixes their
+  definitions.
+
+## 6. Tracker (written 2026-12-14, before any open-loop result)
+
+- **Module:** `idc_v4/tracker.py`.
+- **Filter:** constant-velocity Kalman in world BEV, (x, y, vx, vy). Acceleration noise 3 m/s², measurement noise
+  0.3 m.
+- **Association:** Hungarian on centre distance, with a 2.5 m gate for tracks with ≥ 2 hits and 4.5 m for new ones.
+  A track is dropped after 3 missed frames.
+- **Planner velocity, two variants:**
+  - `track`: the filter's velocity;
+  - `heading`: the filter's speed along the detected box heading. This is how a wrong heading reaches the planner
+    (H2).
+
+  A one-hit track is static in both variants. No ground-truth velocity is used anywhere.
+- **Test** (v4 §12 test 4): on a v3 scene, with ground-truth boxes plus 0.2 m noise as detections, there are no ID
+  switches. The velocity error has a median < 0.5 m/s and a 90th percentile < 1.5 m/s. It passes.
+
+## 7. Open-loop outcome definition (written 2026-12-14, after a 3-scene plumbing trial, before any full run)
+
+The trial (X1_m001_C1) showed late frames where every system, the full oracle included, is at fault. The logged ego
+has already driven too far for any plan to avoid the conflict car. So outcomes count only **avoidable** frames.
+
+- **Avoidable frame:** `oracle_full` is not at fault with the conflict car in that frame.
+- **Event window:** frames where the conflict car is IDC (`conflict_idc = 1`).
+- **Primary open-loop outcome, per C1 scene:** the scene is *unsafe* if any avoidable event-window frame has
+  `af_conflict = 1`. The system's rate is the share of C1 scenes that are unsafe.
+- **Secondary outcomes:**
+  - the share of avoidable event-window frames with `af_conflict = 1`;
+  - the same with TTC < 1.5 s (`ttc_conflict_lt`);
+  - the hard-brake rate (unnecessary hard braking) over all frames of C4 and C5 scenes (H3).
+- **Runs:**
+  - planner PDM (primary) and IDM;
+  - variant `track` (primary) and `heading`;
+  - systems: `oracle_full`, `oracle_ego`, and the 8 v3 model dumps.
+
+## 8. Open-loop deviations (2026-12-14, after the first full pilot run; recorded before interpreting model rankings)
+
+- **Hard-brake bug.** The runner's `hard_brake` used mean acceleration < -4 m/s² over 1 s. The PDM planner's normal
+  braking is capped at 3 m/s² (emergency 4.05 m/s² only below 5 m/s), so the threshold could never fire: 0 events
+  in every system. **Fix:** "unnecessary hard brake" = the system's planner decision is `brake` (mean accel
+  < -2 m/s² over 1 s, the planner's own class) while `oracle_full`'s decision is not `brake`. It is computed from the
+  logged `decision` / `oracle_decision` columns; no rerun needed.
+- **Tracker-lag reference added.** The oracles use true velocities, while the models use tracker velocities. So a
+  model-vs-oracle gap mixes perception and tracker lag. **Added** `oracle_full_trk`: all true boxes, velocities from
+  the same tracker and variant. Model-vs-`oracle_full_trk` is the perception-only gap. This is a diagnostic
+  reference; the primary outcome and the systems compared are unchanged.

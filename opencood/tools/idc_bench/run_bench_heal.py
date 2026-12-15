@@ -119,6 +119,10 @@ def detect_native(args):
     hypes['test_dir'] = hypes['validate_dir'] = data_dir
     if args.mode == 'ego_only':
         hypes['comm_range'] = 0
+    if args.noise:
+        hypes['noise_setting'] = {'add_noise': True, 'args': {'pos_std': args.noise, 'rot_std': args.noise,
+                                                              'pos_mean': 0, 'rot_mean': 0}}
+    np.random.seed(args.seed)
     cwd = os.getcwd()
     os.chdir(HEAL_ROOT)
     model = train_utils.create_model(hypes)
@@ -133,6 +137,19 @@ def detect_native(args):
         si = next(i for i, n in enumerate(ds.len_record) if idx < n)
         ti = idx if si == 0 else idx - ds.len_record[si - 1]
         return folders[si], ds.return_timestamp_key(ds.scenario_database[si], ti)
+
+    if args.impair:
+        import importlib.util                  # HEAL's opencood shadows ours on sys.path: load by file
+        spec = importlib.util.spec_from_file_location('impairments', os.path.join(os.path.dirname(
+            os.path.abspath(__file__)), 'impairments.py'))
+        impairments = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(impairments)
+        targets = None
+        if args.impair.startswith('target'):
+            assert args.labels, f'--impair {args.impair} needs --labels'
+            with open(args.labels, 'rb') as f:
+                targets = impairments.sole_source_peers(pickle.load(f))
+        impairments.apply(ds, args.impair, args.level, args.seed, key_of, targets)
 
     preds, t0 = {}, time.time()
     with torch.no_grad():
@@ -152,6 +169,7 @@ def detect_native(args):
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, 'wb') as f:
         pickle.dump({'detector': args.detector, 'mode': args.mode, 'pipeline': 'heal_native',
+                     'impair': args.impair, 'level': args.level, 'noise': args.noise, 'seed': args.seed,
                      'base': os.path.abspath(args.base), 'preds': preds}, f)
     print(f'saved {len(preds)} frames -> {args.out}')
 
@@ -183,7 +201,9 @@ def merge(args):
                             for iou in ious})
         frames.append(out)
     name = f"heal_{P['detector']}_{P['mode']}"
-    save_dir = os.path.join(args.out_dir, name, 'noise_0')
+    if P.get('impair'):                                   # same folder naming as run_bench.py
+        name += f"_{P['impair']}{P['level']:g}"
+    save_dir = os.path.join(args.out_dir, name, f"noise_{P.get('noise', 0) or 0:g}")
     os.makedirs(save_dir, exist_ok=True)
     ap = eval_utils.eval_final_results(stat, save_dir, name)
     with open(os.path.join(save_dir, 'frames.pkl'), 'wb') as f:
@@ -213,6 +233,11 @@ def main():
     n.add_argument('--data_dir', required=True)
     n.add_argument('--out', required=True)
     n.add_argument('--max_frames', type=int, default=None)
+    n.add_argument('--impair', default=None, choices=['latency', 'loss', 'drop', 'target', 'target_rand'])
+    n.add_argument('--level', type=float, default=0.0)
+    n.add_argument('--labels', default=None, help='label pickle (needed for target / target_rand)')
+    n.add_argument('--noise', type=float, default=0.0, help='pose noise std (m and deg), as run_bench --noise')
+    n.add_argument('--seed', type=int, default=303)
     m = sub.add_parser('merge')
     m.add_argument('--pred', required=True)
     m.add_argument('--base', required=True)
