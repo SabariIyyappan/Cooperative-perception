@@ -150,3 +150,8 @@ has already driven too far for any plan to avoid the conflict car. So outcomes c
   model-vs-oracle gap mixes perception and tracker lag. **Added** `oracle_full_trk`: all true boxes, velocities from
   the same tracker and variant. Model-vs-`oracle_full_trk` is the perception-only gap. This is a diagnostic
   reference; the primary outcome and the systems compared are unchanged.
+
+## 9. Full split: held-out town (decided 2026-12-18)
+
+- Town10HD is held out: no scene tuning or threshold choice may use it. It is used only for the final test results.
+- The rest of the full-split rules are written below before any full-split scene is generated.

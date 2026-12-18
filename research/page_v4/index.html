@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDC v4 findings</title>
+<meta name="claude:search" content="A research findings page for cooperative car perception. It explains, with a bird's-eye picture and an angle slider, how some fusion models point a hidden car's box the wrong way when the only car that sees it is turned. Tabs show measured heading error by angle, driving-safety results, and degraded-communication runs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0d0d);--ink:light-dark(#111,#f2f2f2);--ink2:light-dark(#555,#b5b5b5);--rule:light-dark(#e3e3e3,#2b2b2b);--mint:#b8f5d0;--mintink:light-dark(#0f5132,#b8f5d0);--field:light-dark(#b8f5d0,#10251a);--bad:light-dark(#c62828,#ff6b6b);--ok:light-dark(#137a43,#5be09a);--egopt:light-dark(#9a9a9a,#6d6d6d);--peerpt:light-dark(#2f6fd6,#6aa5ff);--panel:light-dark(#f6f6f6,#161616)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(30px,4.6vw,48px)}h2{font-size:clamp(22px,3vw,30px);margin-top:1.4em}h3{font-size:19px;margin-top:1.2em}
+p,li{max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header{background:var(--field);padding:28px 0 0}
+header p{color:var(--ink);margin:.2em 0 1em}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:12px}
+nav a{flex:none;padding:12px 16px;min-height:44px;text-decoration:none;color:var(--ink);font-weight:600;border-radius:10px 10px 0 0}
+nav a[aria-current=page]{background:var(--bg)}
+nav a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+section{display:none;padding:26px 0 60px}section.on{display:block}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+.card{background:var(--panel);border-radius:14px;padding:16px}
+.card h3{margin-top:0}
+svg{display:block;width:100%;height:auto}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--ink2);margin:8px 0}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.big{font:700 clamp(34px,5vw,52px)/1 "Space Grotesk",sans-serif}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:18px 0}
+.verdict div{border-top:3px solid var(--ink);padding-top:8px}
+.verdict small{display:block;color:var(--ink2);font-size:14px}
+.ctl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:10px 0}
+input[type=range]{flex:1;min-width:200px;height:44px;accent-color:#137a43}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--ink2);font-size:14px}
+.scroll{overflow-x:auto}
+.bars div.row{display:grid;grid-template-columns:9em 1fr 3.5em;align-items:center;gap:10px;margin:6px 0;font-size:15px}
+.bars .track{background:var(--rule);border-radius:4px;height:20px}
+.bars .fill{height:20px;border-radius:4px;background:var(--ink)}
+.bars .fill.m{background:#137a43}.bars .fill.r{background:var(--bad)}
+.note{color:var(--ink2);font-size:14px}
+ol.steps{padding-left:1.2em}ol.steps li{margin:.4em 0}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Some fusion models point a hidden car the wrong way</h1>
+<p>When the only car that sees a hidden car is turned relative to us, F-Cooper, AttFuse and DiscoNet turn the box by the same angle. CoAlign and CoBEVT don't.</p>
+<nav id="tabs">
+<a href="#explain">1 · The problem</a>
+<a href="#measured">2 · What we measured</a>
+<a href="#driving">3 · Does it cause crashes?</a>
+<a href="#impair">4 · The 24 HPC runs</a>
+<a href="#status">5 · Where we are</a>
+</nav>
+</div></header>
+
+<main class="wrap">
+
+<section id="explain">
+<h2>Ideal vs failure, from our own scenes</h2>
+<p>Bird's-eye view, our car at the left facing right. Grey dots are what <b>our</b> LiDAR sees, blue dots are what the <b>helper car</b> (the peer) sees. The hidden car has zero grey dots on it: only the peer can see it.</p>
+<div class="key">
+<span style="--c:var(--egopt)">our LiDAR points</span>
+<span style="--c:var(--peerpt)">peer's LiDAR points</span>
+<span style="--c:var(--ink)">true box of the hidden car (arrow = its front)</span>
+<span style="--c:var(--ok)">correct prediction</span>
+<span style="--c:var(--bad)">wrong prediction</span>
+</div>
+<div class="ctl" role="group" aria-label="Choose example">
+<button id="ex-turned" aria-pressed="true">Peer turned 90°</button>
+<button id="ex-flipped" aria-pressed="false">Peer facing us (180°)</button>
+</div>
+<p id="excap" class="note"></p>
+<div class="grid2">
+<div class="card"><h3 class="ok">Ideal: CoAlign</h3><div id="bev-ok"></div><p id="cap-ok" class="note"></p></div>
+<div class="card"><h3 class="bad">Failure: F-Cooper</h3><div id="bev-bad"></div><p id="cap-bad" class="note"></p></div>
+</div>
+
+<h2>Why it happens, in one slider</h2>
+<p>Each car first turns its LiDAR into a feature map in <b>its own</b> frame (its own "forward"). The peer's map is then slid and rotated into our position, but the direction a car is facing is stored <i>inside</i> the features, and nothing rotates that. So the model reads "facing forward" in the peer's sense and draws it in ours. Move the slider to turn the peer.</p>
+<div class="ctl"><label for="phi">Peer's angle to us: <b id="phiv">90°</b></label><input id="phi" type="range" min="0" max="180" step="5" value="90"></div>
+<div class="card"><div id="mech"></div><p id="mechcap" class="note"></p></div>
+<p class="note">Simplified drawing. The real models show this pattern, measured in tab 2. The models were trained on OPV2V, where helpers are almost always at 0° or 180° to the ego, and training never rotated the peers, so they never learned to correct for it.</p>
+
+<h3>Why nobody noticed</h3>
+<ol class="steps">
+<li><b>AP counts box overlap, not direction.</b> A box flipped 180° covers the same area, so it scores as perfect.</li>
+<li><b>Most test cars are seen by our own LiDAR too</b>, which gives the right heading. The failure only shows on cars that only a turned peer sees, which is exactly the hidden-car (IDC) case our benchmark isolates.</li>
+<li><b>Our own 2 m metric</b> only checks the box centre, so it rated F-Cooper best (0.97). Adding "heading within 30°" drops it to 0.48.</li>
+</ol>
+</section>
+
+<section id="measured">
+<h2>Error follows the peer's angle almost exactly</h2>
+<p>We took scenes, turned only the peer's frame to every angle (the world stays the same), and measured how far off each model's heading is. Median heading error, folded to 0–90°, on our v3 scenes (n = 270–370 cars per bin).</p>
+<div class="card"><div id="sweep"></div>
+<div class="key"><span style="--c:var(--bad)">F-Cooper</span><span style="--c:#e8833a">AttFuse</span><span style="--c:#8e5bd6">DiscoNet</span><span style="--c:var(--ok)">CoBEVT</span><span style="--c:var(--egopt)">dashed: error = angle</span></div></div>
+<div class="verdict">
+<div><span class="big bad">83–86°</span><small>F-Cooper, AttFuse, DiscoNet error when the peer is at 75–90°</small></div>
+<div><span class="big ok">4°</span><small>CoBEVT at the same angle</small></div>
+<div><span class="big">65–82 %</span><small>share of F-Cooper/AttFuse/DiscoNet boxes pointing backwards when the peer faces us</small></div>
+</div>
+<h3>Checks that it's the models, not our code</h3>
+<ul>
+<li>HEAL's own unmodified inference script gives the same pattern on the official OPV2V test set (74–77° error at ~90°, CoBEVT 2.6°).</li>
+<li>Turning only the peer frame switches the error on and off. At angle 0 the outputs match the original runs exactly.</li>
+</ul>
+<p class="note">Source: research/reports/REPORT_V4_GA.md, research/results/idc_v4/GA/sweep_tables.txt.</p>
+</section>
+
+<section id="driving">
+<h2>RQ1 pilot: the strict box metric predicts crashes best</h2>
+<p>We fed each model's boxes to a tracker and a driving planner, then checked whether the planned path would hit the hidden car. Share of 47 hidden-car scenes with an avoidable crash (lower is better):</p>
+<div class="card bars" id="crash"></div>
+<h3>Which metric ranks the models like the crash rate does?</h3>
+<p>Rank correlation with crash rate across the 5 fusion models (−1 = perfect: higher metric, fewer crashes).</p>
+<div class="card bars" id="rho"></div>
+<p>So the 2 m "it found the car" metric is misleading: F-Cooper finds the car, but a box facing the wrong way makes the planner predict the wrong path. <b>Caveat:</b> 5 models and 47 scenes are too few to be sure. That's why we're adding the 24 impaired runs (tab 4) and ~800 more scenes.</p>
+<p class="note">Source: research/reports/REPORT_V4_GB.md.</p>
+</section>
+
+<section id="impair">
+<h2>The 24 HPC runs: same models, worse communication</h2>
+<p><b>Why:</b> RQ1 asks "which metric predicts crashes?" To test that we need many different systems, not just 5. Degrading the communication gives new systems with known, realistic weaknesses.</p>
+<p><b>What:</b> 4 HEAL models (F-Cooper, AttFuse, DiscoNet, CoBEVT) × 6 conditions, on all 176 pilot scenes (17,776 frames each), on the HPC's A100 GPUs:</p>
+<ul>
+<li><b>clean</b>: no impairment (rerun on HPC so every comparison uses the same hardware)</li>
+<li><b>latency 1 / 2</b>: the peers' data arrives 1 or 2 frames (0.1 / 0.2 s) late</li>
+<li><b>witness dropped</b>: the one peer that sees the hidden car is removed</li>
+<li><b>random peer dropped</b>: one random peer is removed</li>
+<li><b>pose noise 0.2 m</b>: the peers' reported positions are a bit wrong</li>
+</ul>
+<p><b>Status:</b> all 24 runs finished and are scored. The CoAlign rows come from earlier laptop runs with the same conditions. Driving-outcome scores for these runs are the next step.</p>
+<div id="imptab" class="scroll"></div>
+<p class="note" id="impnote"></p>
+<h3>What it shows</h3>
+<ul>
+<li><b>Dropping the one witness wipes out the hidden car for every model</b> (recall 0.00–0.08). The hidden car really is only visible through that one peer.</li>
+<li><b>A 0.1 s delay hurts the strict box score a lot but the 2 m score hardly at all.</b> CoAlign drops from 0.68 to 0.21 at IoU 0.7, but only from 0.81 to 0.79 at 2 m. The box lands slightly behind the moving car. Whether that matters for crashes is exactly what the driving scores will tell us.</li>
+<li><b>The heading failure stays under every impairment.</b> F-Cooper's 2 m score is always the highest, and its "2 m + heading" score is always about half of it.</li>
+<li><b>Clean HPC numbers equal the laptop ones</b> in tab 3 (e.g. CoBEVT 0.23 / 0.83 / 0.78), so the hardware change didn't affect results.</li>
+</ul>
+<p><b>Next:</b> run the driving planner on these 24 systems plus the CoAlign ones, which gives about 30 systems for the "which metric predicts crashes" test instead of 5.</p>
+</section>
+
+<section id="status">
+<h2>About 20 % of the plan is done</h2>
+<div class="bars card" id="prog"></div>
+<h3>The two questions</h3>
+<p><b>RQ1:</b> which detection metric predicts safe driving? Pilot says the strict IoU 0.7 metric does and the 2 m metric doesn't; needs more systems and scenes.</p>
+<p><b>RQ2:</b> why do some models get the heading wrong, and can we fix it? Cause found (above). Next: retrain with rotated peers on the HPC (OPV2V train data is there), then check on real data (V2V4Real).</p>
+<h3>Where things are written</h3>
+<ul>
+<li>Brief: implementation_v4.md · Plan: ~/.claude/plans/i-have-added-a-sorted-petal.md</li>
+<li>Pre-registered rules: CoAlign/opencood/tools/idc_v4/DECISIONS.md</li>
+<li>Gate reports: CoAlign/research/reports/REPORT_V4_GA.md, REPORT_V4_GB.md</li>
+<li>Earlier v3 findings page: <a href="https://claude.ai/artifact/JmfsSuvTDagjM1K59AZ7qc">IDC Bench v3 Findings</a></li>
+</ul>
+</section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i), NS='http://www.w3.org/2000/svg';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- tabs
+const TABS=['explain','measured','driving','impair','status'];
+function route(){const h=location.hash.slice(1),t=TABS.includes(h)?h:'explain';
+  TABS.forEach(k=>$(k).classList.toggle('on',k===t));
+  document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  window.dispatchEvent(new Event('resize'));}
+addEventListener('hashchange',route);
+
+// ---------- helpers
+function car(cx,cy,yawDeg,L,W,attrs,arrow){ // world coords, returns svg string in a transformed group
+  return `<g transform="translate(${cx} ${cy}) rotate(${-yawDeg})"><rect x="${-L/2}" y="${-W/2}" width="${L}" height="${W}" rx="0.4" ${attrs}/>${arrow?`<path d="M${L/2-1.6} ${-W/2+0.3} L${L/2+1.2} 0 L${L/2-1.6} ${W/2-0.3}" fill="none" ${arrow}/>`:''}</g>`;
+}
+function polyPts(p){return p.map(q=>`${q[0]},${-q[1]}`).join(' ')}
+
+// ---------- BEV panels
+let BEV=null, cur='turned';
+const CAP={turned:'Scene X1 (straight crossing). The peer is turned −90° to us. The hidden car has 0 of our points and 24 of the peer\'s.',
+           flipped:'Scene T1 (left turn). The peer faces us (180°). The hidden car has 0 of our points and 92 of the peer\'s.'};
+function bev(el,ex,model){
+  const r=ex.region, w=r[2]-r[0], h=r[3]-r[1];
+  let s=`<svg viewBox="${r[0]} ${-r[3]} ${w} ${h}" role="img" aria-label="Bird's-eye view, ${model}">`;
+  s+=`<rect x="${r[0]}" y="${-r[3]}" width="${w}" height="${h}" fill="var(--bg)"/>`;
+  s+=`<g fill="var(--egopt)">`+ex.pts_ego.map(p=>`<circle cx="${p[0]}" cy="${-p[1]}" r="0.22"/>`).join('')+`</g>`;
+  s+=`<g fill="var(--peerpt)">`+ex.pts_peer.map(p=>`<circle cx="${p[0]}" cy="${-p[1]}" r="0.22"/>`).join('')+`</g>`;
+  s+=ex.boxes.filter(b=>!b.idc).map(b=>`<polygon points="${polyPts(b.poly)}" fill="none" stroke="var(--ink2)" stroke-width="0.15" opacity="0.5"/>`).join('');
+  // ego and peer cars
+  s+=car(0,0,0,4.6,2,'fill="var(--ink)"','stroke="var(--ink)" stroke-width="0.5"');
+  s+=`<text x="0" y="4.2" font-size="2.6" text-anchor="middle" fill="var(--ink)" font-family="Inter">us</text>`;
+  s+=car(ex.peer.xy[0],-ex.peer.xy[1],ex.peer.yaw,4.6,2,'fill="var(--peerpt)"','stroke="var(--peerpt)" stroke-width="0.5"');
+  s+=`<text x="${ex.peer.xy[0]}" y="${-ex.peer.xy[1]+4.2}" font-size="2.6" text-anchor="middle" fill="var(--peerpt)" font-family="Inter">peer</text>`;
+  // true box with front arrow
+  const t=ex.target, c=t.poly.reduce((a,q)=>[a[0]+q[0]/4,a[1]+q[1]/4],[0,0]);
+  const P=ex.pred[model], good=Math.abs(P.err)<30, col=good?'var(--ok)':'var(--bad)';
+  const pc=P.poly.reduce((a,q)=>[a[0]+q[0]/4,a[1]+q[1]/4],[0,0]);
+  const pyaw=t.front_yaw+P.err;
+  s+=car(pc[0],-pc[1],pyaw,4.6,2,`fill="${col}" fill-opacity="0.35" stroke="${col}" stroke-width="0.35"`,`stroke="${col}" stroke-width="0.6"`);
+  s+=car(c[0],-c[1],t.front_yaw,4.8,2.1,'fill="none" stroke="var(--ink)" stroke-width="0.3" stroke-dasharray="0.8 0.5"','stroke="var(--ink)" stroke-width="0.45"');
+  s+=`<text x="${c[0]+3.5}" y="${-c[1]-3.2}" font-size="2.4" fill="var(--ink)" font-family="Inter">hidden car</text>`;
+  s+=`</svg>`;
+  el.innerHTML=s;
+  return P;
+}
+function drawBev(){
+  if(!BEV)return; const ex=BEV[cur];
+  $('excap').textContent=CAP[cur];
+  const a=bev($('bev-ok'),ex,'coalign'), b=bev($('bev-bad'),ex,'fcooper');
+  $('cap-ok').textContent=`Heading off by ${Math.abs(a.err).toFixed(1)}°. The arrow points the way the car really drives.`;
+  $('cap-bad').textContent=cur==='turned'?`Heading off by ${Math.abs(b.err).toFixed(1)}°: the box is turned sideways, by the same angle as the peer. It still sits on the car, so a "found within 2 m" metric counts it as a hit.`
+     :`Heading off by ${Math.abs(b.err).toFixed(1)}°: the box covers the car perfectly but points backwards. AP and IoU can't see this; a planner predicts the car driving the wrong way.`;
+}
+['turned','flipped'].forEach(k=>$('ex-'+k).addEventListener('click',()=>{cur=k;['turned','flipped'].forEach(j=>$('ex-'+j).setAttribute('aria-pressed',j===k));drawBev();}));
+
+// ---------- mechanism slider
+function mech(){
+  const phi=+$('phi').value; $('phiv').textContent=phi+'°';
+  const trueYaw=90, badYaw=trueYaw-phi;
+  const fold=Math.min(phi%180,180-phi%180);
+  let s=`<svg viewBox="-6 -22 70 36" role="img" aria-label="Peer angle and predicted headings">`;
+  s+=`<rect x="20" y="-20" width="3" height="20" fill="var(--ink2)" opacity="0.35"/><text x="21.5" y="3" font-size="2" text-anchor="middle" fill="var(--ink2)" font-family="Inter">wall</text>`;
+  s+=car(0,-6,0,4.6,2,'fill="var(--ink)"','stroke="var(--ink)" stroke-width="0.5"');
+  s+=`<text x="0" y="-2" font-size="2.2" text-anchor="middle" fill="var(--ink)" font-family="Inter">us</text>`;
+  s+=car(48,-14,phi,4.6,2,'fill="var(--peerpt)"','stroke="var(--peerpt)" stroke-width="0.5"');
+  s+=`<text x="48" y="-18" font-size="2.2" text-anchor="middle" fill="var(--peerpt)" font-family="Inter">peer (turned ${phi}°)</text>`;
+  s+=`<line x1="45" y1="-12" x2="32" y2="-6" stroke="var(--peerpt)" stroke-width="0.25" stroke-dasharray="0.8 0.6"/>`;
+  // left: correct model, right: failing model (same true car, drawn twice side by side)
+  s+=`<text x="30" y="7" font-size="2.2" text-anchor="middle" fill="var(--ok)" font-family="Inter">CoAlign / CoBEVT</text>`;
+  s+=`<text x="46" y="7" font-size="2.2" text-anchor="middle" fill="var(--bad)" font-family="Inter">F-Cooper / AttFuse / DiscoNet</text>`;
+  s+=car(30,-3,trueYaw,4.8,2.1,'fill="none" stroke="var(--ink)" stroke-width="0.3" stroke-dasharray="0.8 0.5"','stroke="var(--ink)" stroke-width="0.45"');
+  s+=car(30,-3,trueYaw,4.4,1.8,'fill="var(--ok)" fill-opacity="0.35" stroke="var(--ok)" stroke-width="0.3"','stroke="var(--ok)" stroke-width="0.55"');
+  s+=car(46,-3,trueYaw,4.8,2.1,'fill="none" stroke="var(--ink)" stroke-width="0.3" stroke-dasharray="0.8 0.5"','stroke="var(--ink)" stroke-width="0.45"');
+  const bc=fold>30?'var(--bad)':'var(--ok)';
+  s+=car(46,-3,badYaw,4.4,1.8,`fill="${bc}" fill-opacity="0.35" stroke="${bc}" stroke-width="0.3"`,`stroke="${bc}" stroke-width="0.55"`);
+  s+=`</svg>`;
+  $('mech').innerHTML=s;
+  $('mechcap').textContent= phi===0?'Peer faces the same way as us: both kinds of model get it right.'
+    : phi>=170?`Peer faces us: the failing models' box lies exactly on the car but its front points backwards (${phi}° off). Box overlap (AP) looks perfect.`
+    : `Peer turned ${phi}°: the failing models' box is turned ${phi}° too (${fold}° off the car's long axis).`;
+}
+$('phi').addEventListener('input',mech);
+
+// ---------- sweep chart
+const SW={bins:[7.5,25,45,65,82.5],m:[
+ {n:'F-Cooper',c:'var(--bad)',v:[4.5,16.7,35.1,65.6,82.5]},
+ {n:'AttFuse',c:'#e8833a',v:[3.7,18.0,38.5,66.5,86.4]},
+ {n:'DiscoNet',c:'#8e5bd6',v:[4.2,21.4,42.1,65.4,84.7]},
+ {n:'CoBEVT',c:'var(--ok)',v:[3.0,7.4,12.5,8.3,4.3]}]};
+function sweep(){
+  const el=$('sweep'), W=Math.max(320,el.clientWidth||600), H=Math.round(W*0.5), m={l:44,r:84,t:12,b:40};
+  const x=v=>m.l+v/90*(W-m.l-m.r), y=v=>H-m.b-v/90*(H-m.t-m.b);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Median heading error by peer angle">`;
+  for(let t=0;t<=90;t+=30){s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/><text x="${m.l-8}" y="${y(t)+4}" text-anchor="end" font-size="13" fill="var(--ink2)">${t}°</text>`;
+    s+=`<text x="${x(t)}" y="${H-m.b+18}" text-anchor="middle" font-size="13" fill="var(--ink2)">${t}°</text>`;}
+  s+=`<text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle" font-size="13" fill="var(--ink2)">peer's angle to us</text>`;
+  s+=`<line x1="${x(0)}" y1="${y(0)}" x2="${x(90)}" y2="${y(90)}" stroke="var(--egopt)" stroke-dasharray="5 5"/>`;
+  const ends=[];
+  SW.m.forEach(d=>{s+=`<polyline fill="none" stroke="${d.c}" stroke-width="2.5" points="${d.v.map((v,i)=>x(SW.bins[i])+','+y(v)).join(' ')}"/>`;
+    d.v.forEach((v,i)=>s+=`<circle cx="${x(SW.bins[i])}" cy="${y(v)}" r="4" fill="${d.c}"><title>${d.n}, ${SW.bins[i]}°: ${v}°</title></circle>`);
+    ends.push({n:d.n,c:d.c,y:y(d.v[4])});});
+  ends.sort((a,b)=>a.y-b.y); for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;
+  ends.forEach(e=>s+=`<text x="${x(82.5)+10}" y="${e.y+4}" font-size="13" fill="${e.c}" font-weight="600">${e.n}</text>`);
+  el.innerHTML=s+`</svg>`;
+}
+
+// ---------- bars
+function bars(id,rows,max,fmt){ $(id).innerHTML=rows.map(r=>`<div class="row"><span>${esc(r[0])}</span><div class="track"><div class="fill ${r[2]||''}" style="width:${Math.abs(r[1])/max*100}%"></div></div><b>${fmt(r[1])}</b></div>`).join(''); }
+bars('crash',[['Full oracle',0,'m'],['True boxes + tracker',0.11,'m'],['CoAlign',0.32],['F-Cooper',0.38],['AttFuse',0.38],['CoBEVT',0.43],['DiscoNet',0.47],['No sharing (ego only)',0.54,'r']],0.6,v=>Math.round(v*100)+' %');
+bars('rho',[['IoU 0.7 recall',-0.97,'m'],['2 m + heading',-0.41],['2 m recall',0.31,'r']],1,v=>(v>0?'+':'')+v.toFixed(2));
+bars('prog',[['Gate GA (RQ2 real)',1,'m'],['RQ1 pilot + gate GB',1,'m'],['HPC setup',1,'m'],['24 impaired runs',0.6],['Full split (800 scenes)',0.1],['RQ2 cause + fix',0],['Real data',0],['Closed loop',0],['Writing',0]],1,v=>Math.round(v*100)+' %');
+
+// ---------- impairments table
+function impair(D){
+  if(!D){$('imptab').innerHTML='<p class="note">Scores not loaded yet.</p>';return}
+  const conds=D.conds, models=D.models;
+  let h='<table><thead><tr><th>Model</th>'+conds.map(c=>`<th>${esc(c)}</th>`).join('')+'</tr></thead><tbody>';
+  D.metrics.forEach(mt=>{
+    h+=`<tr><td colspan="${conds.length+1}" style="text-align:left;padding-top:16px"><b>${esc(mt.label)}</b></td></tr>`;
+    models.forEach(m=>{h+=`<tr><td>${esc(m)}</td>`+conds.map(c=>{const v=mt.v[m]?.[c];return `<td>${v==null?'–':v.toFixed(2)}</td>`}).join('')+'</tr>';});
+  });
+  $('imptab').innerHTML=h+'</tbody></table>';
+  $('impnote').textContent=D.note||'';
+}
+
+route(); mech();
+const ro=new ResizeObserver(()=>sweep()); ro.observe($('sweep'));
+fetch('bev.json').then(r=>r.json()).then(d=>{BEV=d;drawBev()}).catch(()=>{$('excap').textContent='Could not load the scene data.'});
+fetch('impair.json').then(r=>r.ok?r.json():null).then(impair).catch(()=>impair(null));
+}
+</script>
+</body>
+</html>
