@@ -155,3 +155,34 @@ has already driven too far for any plan to avoid the conflict car. So outcomes c
 
 - Town10HD is held out: no scene tuning or threshold choice may use it. It is used only for the final test results.
 - The rest of the full-split rules are written below before any full-split scene is generated.
+
+## 10. Varied C3/C4 retries (written 2026-12-18, before any full-split scene)
+
+- **Problem (pilot):** C3 and C4 retries rebuilt the identical scene (the retry index only changed C2's second peer),
+  so a rejected C3/C4 was rejected again for the same reason. Thin cells: M1 C3 0, T1 C4 0, T2 C4 1, X3 C3/C4 1,
+  L2 C3 1.
+- **Rule (v4 generation only, `IDC_VARY_RETRIES=1`; off by default so the v3 pilot still rebuilds exactly):**
+  try 0 is unchanged. Retries change only the conflict car V's motion; layout, occluders, peers and background seed
+  stay as in the matched set.
+  - C3, try k ≥ 1: V's whole motion shifted by dt = +0.6, −0.6, +1.2, −1.2 s (cycling).
+  - C4, time-shift templates (junctions, T2, P1): try 1, 3, … V arrives earlier by the layout's C4 shift d4;
+    try 2, 4, … later by d4 × (1 + 0.6 k/2).
+  - C4, lane-change templates (L1, L2): the cut-in gap ahead of the ego is the layout's shift × (1 + 0.5 k).
+  - The shift used is stored in `scenario_meta.yaml` (`params.retry_shift`). Acceptance checks are unchanged, so a
+    shifted C3 must still have V visible and interacting (C3 run ≥ 10 frames, C1 run < 5).
+- **Retries for the full split:** `--variant_tries 5`.
+- **Accepted-with-shift scenes** are kept and analysed with the rest. Their share per cell is reported. A sensitivity
+  check repeats the main RQ1 tables without them.
+
+### 10b. Revision of the retry shifts (2026-12-19, before any full-split scene)
+
+- **First test** (pilot sets X1, M1, T1, X3 set 1; HPC job 194580): C3 rescued in 2 of 3 cells, both with dt = -1.2 s.
+  C4 rescued in 0 of 2. Its shifts (about 4 s and more) moved V out of the approach window.
+- **Revised shifts, replacing the list above:**
+  - C3: dt = -1.2, -1.6, -0.6, +1.2 s.
+  - C4, junction templates: V reaches the conflict point +2.4, -2.4, +2.8, -2.8 s relative to the ego (just beyond
+    the 2 s PET bound).
+  - C4, P1: try 0's delay x 1.3, 1.6, 1.9, 2.2.
+  - C4, L1/L2: the cut-in gap is 2.4, 2.8, 3.2, 4.8 s of ego travel.
+- Acceptance checks are unchanged. The shifts are chosen on pilot sets in Town03/04/05 only; the retest leaves out
+  Town10HD sets. (The pilot suite itself contains Town10HD scenes; the held-out claim covers full-split scenes.)

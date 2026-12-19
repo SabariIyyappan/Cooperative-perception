@@ -710,6 +710,32 @@ def select_peers(world, rng, L, cond, connected_occ, n_other, vtry=0):
     return chosen + others
 
 
+# v4 (DECISIONS.md section 10): C3/C4 retries change V's timing instead of rebuilding the identical scene. Off unless
+# IDC_VARY_RETRIES=1, so the v3 pilot suite still rebuilds exactly.
+VARY_RETRIES = os.environ.get('IDC_VARY_RETRIES', '0') == '1'
+C3_RETRY_DT = [-1.2, -1.6, -0.6, 1.2]        # s; V still interacts with the ego
+C4_RETRY_GAP = [2.4, -2.4, 2.8, -2.8]        # s; V's arrival relative to the ego's, just beyond the 2 s PET bound
+C4_RETRY_SCALE_P1 = [1.3, 1.6, 1.9, 2.2]     # P1: V must pull out later than in try 0
+C4_RETRY_LEAD = [2.4, 2.8, 3.2, 4.8]         # s of ego travel: cut-in gap ahead of the ego (L1, L2)
+
+
+def retry_motion(L, cond, vtry):
+    """V's motion for retry vtry (>= 1) of C3 / C4; the chosen shift is stored in L.params['retry_shift']."""
+    k = (vtry - 1) % 4
+    if cond == 'C3':
+        shift = {'dt': C3_RETRY_DT[k]}
+    elif 'c4_shift_m' in L.params:
+        shift = {'ds': L.params['ego_speed'] * C4_RETRY_LEAD[k]}
+    elif 'offset_s' in L.params:                   # junction templates: V reaches the conflict offset_s after the ego
+        shift = {'dt': C4_RETRY_GAP[k] - L.params['offset_s']}
+    elif 'c4_shift_s' in L.params:
+        shift = {'dt': L.params['c4_shift_s'] * C4_RETRY_SCALE_P1[k]}
+    else:
+        return None
+    L.params['retry_shift'] = {a: float(v) for a, v in shift.items()}
+    return L.v.motion.shifted(**shift)
+
+
 def apply_variant(world, rng, L, cond, connected_occ, n_other, vtry=0):
     na = L.spec.get('na_conditions', [])
     if cond in na:
@@ -723,6 +749,10 @@ def apply_variant(world, rng, L, cond, connected_occ, n_other, vtry=0):
         if L.v_c4 is None:
             raise NotApplicable('no C4 timing for ' + L.code)
         roles['conflict'] = Role('conflict', 'conflict', L.v.route, L.v_c4, L.v.hl, L.v.hw, L.v.height, bp=L.v.bp)
+    if VARY_RETRIES and vtry > 0 and cond in ('C3', 'C4'):
+        m = retry_motion(L, cond, vtry)
+        if m is not None:
+            roles['conflict'] = Role('conflict', 'conflict', L.v.route, m, L.v.hl, L.v.hw, L.v.height, bp=L.v.bp)
     if cond == 'C5':
         roles['conflict'] = Role('conflict', 'conflict', L.v.route, L.v_c5, L.v.hl, L.v.hw, L.v.height, bp=L.v.bp)
     if connected_occ and roles['occluders']:

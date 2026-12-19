@@ -4,6 +4,9 @@ Date: 2026-12-14. Data: v3 pilot suite (176 scenes, 47 C1 scenes with an avoidab
 Definitions: `DECISIONS.md` §5 (metrics), §6 (tracker), §7 (outcome), §8 (deviations recorded before interpreting
 model rankings).
 
+> **Superseded in part (2026-12-19):** with 30 systems, "IoU 0.7 tracks the outcome best" does not hold, and H2 has some
+> support on a secondary outcome. See `REPORT_V4_CRASH.md`.
+
 ## 1. Detection metrics (scene bootstrap, 2,000 resamples)
 
 | Model | IDC recall IoU 0.7 | IDC recall 2 m | IDC recall 2 m + heading | IDC boxes > 30° off | FP in path / frame |
