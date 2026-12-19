@@ -92,6 +92,11 @@ heading wrong.
 - CoAlign was not swept; it uses a different pipeline. It was correct in the v3 box check.
 - The cause is not proven yet. Code reading points to `proj_first: false` plus no rotation augmentation in training
   (DECISIONS §2). That is the next step for RQ2 (§6.3).
+  *Correction, 2026-12-19:* CoAlign and CoBEVT also use `proj_first: false`, so it cannot explain why only three models
+  fail. The main difference in the code is the fusion step. F-Cooper, AttFuse and DiscoNet fuse each map cell separately
+  and decode it with 1x1 convolutions. CoBEVT attends over neighbouring cells, and CoAlign fuses at three scales and
+  decodes the result further. Not tested yet; a retrained F-Cooper with spatial layers after fusion would test it.
+- Effect on driving: see `REPORT_V4_CRASH.md` section 6.
 
 ## 4. Decision (STOP)
 

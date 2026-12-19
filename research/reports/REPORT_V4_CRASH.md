@@ -57,6 +57,7 @@ the tracked velocity. Clean condition:
 - **Reading:** support on the secondary outcome only, and only for a planner that trusts box headings. The comparison was
   chosen after seeing the table, so the full split has to confirm it. The gate GB report's "not shown" was based on the
   primary outcome.
+- **Follow-up:** section 6 isolates the heading error and finds a clear effect for the same kind of planner.
 
 ## 4. Unnecessary braking (H3)
 
@@ -67,3 +68,26 @@ CoAlign stays at about 3 % in every condition.
 
 - Report correlations with and without dropped peers; the pooled number alone overstates the IDC metrics.
 - Pre-register the H2 group comparison on at-fault frames.
+- Report both planner variants. The tracked-velocity case of section 6 is undecided at 47 scenes.
+
+## 6. Turned-heading test: does a wrong heading alone cause crashes?
+
+Rules fixed before the run: `DECISIONS.md` §12. True boxes and tracked speeds for every car; only the headings of cars
+hidden from the ego and seen by one peer are turned. 47 C1 scenes, 834 event frames, PDM planner, run on the laptop. The
+unturned rows equal the earlier run in all 4,277 frames. Table: `research/results/idc_v4/turned/summary.txt`.
+
+Share of unsafe C1 scenes, and the difference from unturned (95 % CI, paired scene bootstrap):
+
+| Headings of those cars | Planner predicts along the box heading | Planner uses tracked velocity |
+|---|---|---|
+| Correct | 0.00 | 0.11 |
+| Turned by the witness's angle (**primary**) | **0.45**, +0.45 (+0.30, +0.60) | 0.17, +0.06 (0.00, +0.15) |
+| Same, conflict car only | 0.40, +0.40 (+0.28, +0.55) | 0.17, +0.06 (0.00, +0.15) |
+| F-Cooper's own error per frame | 0.45, +0.45 (+0.30, +0.60) | 0.26, +0.15 (+0.06, +0.26) |
+
+- **A wrong heading alone causes crashes when the planner trusts it.** 14 of the 21 unsafe scenes have the witness at
+  70-110 deg. The same-direction templates L1, L2 and R1 do not change.
+- **With tracked velocity the effect is not shown.** The primary CI touches 0. The version with F-Cooper's own errors is
+  above 0, so a smaller effect is possible.
+- **Limits:** the heading planner takes its direction only from the box, so 0.45 is near a worst case. The real models
+  show a smaller difference (section 3). Open loop, pilot scenes.

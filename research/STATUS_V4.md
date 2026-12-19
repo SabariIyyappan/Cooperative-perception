@@ -19,11 +19,15 @@ Target: ICCV 2027, paper due about 2027-03-08, experiment freeze 2027-02-14.
 
 - **RQ2, heading failure: confirmed.** F-Cooper, AttFuse and DiscoNet turn a peer-only box by the peer's angle to the
   ego (83-86 deg at 75-90 deg on v3). CoBEVT and CoAlign do not. HEAL's unmodified script shows it too. The likely cause
-  (no per-peer rotation in training, `proj_first: false`) is read from the code, not yet tested.
+  is read from the code, not yet tested: these three fuse each map cell separately and decode it directly, while CoBEVT
+  and CoAlign use neighbouring cells or further layers. `proj_first: false` is shared by all five, so it is not enough.
 - **RQ1, crash test:** over 30 systems AP@0.7 has almost no rank correlation with crashes (-0.10); IDC recall at 2 m +
   heading reaches -0.85. The gap comes from the dropped-peer conditions; without them AP does as well (-0.68 vs -0.61).
 - **H2 (wrong headings cause crashes):** supported only on the secondary outcome, with a planner that uses box
   heading, and noticed after seeing the data. Needs confirmation on the full split.
+- **Turned-heading test (DECISIONS 12):** true boxes with only the peer-only headings turned. Unsafe C1 scenes rise from
+  0.00 to 0.45 when the planner trusts box heading; with tracked velocity 0.11 to 0.17 (CI touches 0).
+  `REPORT_V4_CRASH.md` section 6. So the RQ2 fix stays in the plan; report both planner types.
 - **Corrected:** GB's "IoU 0.7 predicts crashes best" did not hold up with 30 systems.
 
 ## The user's agreed order
@@ -68,6 +72,7 @@ Needs the VPN. `ssh sjsu-hpc3 'squeue -u $USER; grep -hE " seed |FINISHED" ~/job
 
 - Crash scoring: `python opencood/tools/idc_v4/analysis/crash_systems.py --out R/crash/summary`, then
   `heading_effect.py` (env `coalign`, from `CoAlign/`). Raw outputs: `R/crash/out/` and `R/openloop/`.
+- Turned-heading test: `R/turned/run.sh`, then `analysis/turned_oracle.py R/turned` (about 50 min on the laptop).
 - HPC code is a copy: rsync changed files to `sjsu-hpc:cav_research/CoAlign/` before submitting, and run a small test
   before any array job.
 - Downloads only work on `sjsu-hpc` (hpc1). Slurm commands run on `sjsu-hpc3`. Exclude node cs002 (it crashes CARLA).

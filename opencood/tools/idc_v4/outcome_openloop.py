@@ -44,7 +44,27 @@ from opencood.utils.transformation_utils import x_to_world
 
 HARD_BRAKE = -4.0
 ORACLES = ('oracle_full', 'oracle_ego')
-TRACKED_ORACLES = ('oracle_full_trk',)   # true boxes, velocities from the tracker (isolates tracker lag)
+ROT_ORACLES = ('oracle_full_trk_rot', 'oracle_full_trk_rotv', 'oracle_full_trk_rotfc')   # DECISIONS §12
+TRACKED_ORACLES = ('oracle_full_trk',) + ROT_ORACLES   # true boxes, velocities from the tracker (isolates tracker lag)
+ROT_DUMP = 'heal_fcooper_fusion'         # source of the heading errors of oracle_full_trk_rotfc
+
+
+def turn_single_peer(system, boxes, ids, lab, yaw_of, conflict, fr, thr, radius):
+    """Turn the true boxes of cars hidden from the ego and seen by one peer, as the frame-dependent models do."""
+    info = {o['id']: o for o in lab['objects']}
+    err = {}
+    if system.endswith('rotfc') and fr is not None:
+        true = dict(zip(ids, boxes[:, 2]))
+        err = {int(g): b[2] - true[int(g)] for b, g in zip(*det_world(fr, thr, radius)) if int(g) in true}
+    boxes = boxes.copy()
+    for k, i in enumerate(ids):
+        o = info.get(i)
+        if o is None or o['is_cav'] or not o['hidden'] or len(o['peers']) != 1:
+            continue
+        if system.endswith('rotv') and i not in conflict:
+            continue
+        boxes[k, 2] += err.get(i, -(yaw_of(int(o['peers'][0])) - yaw_of(None)))
+    return boxes
 
 
 def det_world(fr, thr, radius):
@@ -128,6 +148,11 @@ def run_scene(job):
                     rows_ = [i for i in range(len(sd.ids)) if sd.valid[i, ti] and int(sd.ids[i]) not in cavs]
                     boxes = sd.box[rows_, ti].reshape(-1, 5)
                     bsm = len(cavs) > 1
+                    if system in ROT_ORACLES and lab is not None:
+                        boxes = turn_single_peer(
+                            system, boxes, [int(sd.ids[i]) for i in rows_], lab,
+                            lambda c: sd.box[sd.id_index[cavs[0] if c is None else c], ti, 2], conflict,
+                            {f['key'][1]: f for f in frames.get(ROT_DUMP, [])}.get(ts), thr, radius)
                 else:
                     fr = frs[ts]
                     boxes, gid = det_world(fr, thr, radius)
@@ -185,7 +210,8 @@ def main():
     with open(args.labels, 'rb') as f:
         labels = pickle.load(f)['frames']
     frames = defaultdict(lambda: defaultdict(list))         # scene -> system -> frames
-    for s in args.systems:
+    dumps = set(args.systems) | ({ROT_DUMP} if 'oracle_full_trk_rotfc' in args.systems else set())
+    for s in sorted(dumps):
         if s in ORACLES + TRACKED_ORACLES:
             continue
         with open(os.path.join(args.dumps, s, 'noise_0', 'frames.pkl'), 'rb') as f:

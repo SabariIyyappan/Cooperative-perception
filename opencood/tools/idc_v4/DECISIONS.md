@@ -186,3 +186,38 @@ has already driven too far for any plan to avoid the conflict car. So outcomes c
   - C4, L1/L2: the cut-in gap is 2.4, 2.8, 3.2, 4.8 s of ego travel.
 - Acceptance checks are unchanged. The shifts are chosen on pilot sets in Town03/04/05 only; the retest leaves out
   Town10HD sets. (The pilot suite itself contains Town10HD scenes; the held-out claim covers full-split scenes.)
+
+## 12. Turned-heading oracle (written 2026-12-19, before its first result)
+
+- **Question:** does a wrong heading alone cause crashes? This is the "oracle-full with rotated headings" reference of
+  the brief (section 3).
+- **Systems,** all built from `oracle_full_trk` (true boxes, tracker velocity):
+  - `oracle_full_trk_rot` (**primary**): every car hidden from the ego and seen by exactly one peer is turned by
+    -(peer yaw - ego yaw). Sign checked on the pilot dumps: F-Cooper and AttFuse boxes follow it.
+  - `oracle_full_trk_rotv`: the same, but only the conflict car is turned. Other turned cars could make the ego brake and
+    hide the effect.
+  - `oracle_full_trk_rotfc`: those cars get F-Cooper's own heading error in that frame; where F-Cooper missed the car,
+    the rule above.
+- **Runs:** the 47 pilot C1 scenes, PDM planner, variants `track` and `heading`. Positions, sizes and speeds stay true.
+- **Outcomes** (section 7): share of unsafe C1 scenes (primary) and share of avoidable event-window frames at fault.
+- **Test:** turned minus unturned, per variant, paired scene bootstrap (5,000 resamples, seed 303). An effect is claimed
+  if the 95 % CI excludes 0.
+- **Reading:** effect in `track`: heading errors are a safety problem for any planner of this kind. Effect in `heading`
+  only: a risk for systems that predict along the box heading. Neither: heading becomes a diagnostic note.
+- Exploratory split: scenes by the witness's angle (0-20, 20-70, 70-110, 110-180 deg). No heading is turned near 0, so
+  no effect is expected there.
+
+### Result (2026-12-19; `results/idc_v4/turned/summary.txt`, 47 scenes, 834 event frames)
+
+Share of unsafe C1 scenes; difference from unturned with 95 % CI. The unturned rows equal the earlier run in all frames.
+
+| System | `track` | `heading` |
+|---|---|---|
+| unturned | 0.106 | 0.000 |
+| `_rot` (primary) | 0.170, +0.064 (0.000, +0.149) | 0.447, +0.447 (+0.298, +0.596) |
+| `_rotv` | 0.170, +0.064 (0.000, +0.149) | 0.404, +0.404 (+0.277, +0.553) |
+| `_rotfc` | 0.255, +0.149 (+0.063, +0.255) | 0.447, +0.447 (+0.298, +0.596) |
+
+- `heading`: clear effect. `track`: not claimed on the primary system (CI touches 0); the `_rotfc` version is above 0.
+- Limit: in `heading` the planner takes its predicted direction straight from the turned box, so this is an upper bound for
+  stacks that fully trust box headings. Pilot scenes, open loop.

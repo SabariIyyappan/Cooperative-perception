@@ -14,6 +14,11 @@ Status: S0 and S1 are closed. S2 ran `plans/PLAN_S2_RQ1_RQ4.md` through gate G2,
 R3 detector audit, E6 impairments and the M1 MDrive check (`reports/REPORT_S2_idc_bench_G2_final.md`). The results
 point to an audit framing (concentration + fragility); the paper scope is still to be decided.
 
+**Current work (Dec 2026)** is v3 and v4, the IDC benchmark paper. Start at `STATUS_V4.md`. Briefs
+`briefs/implementation_v3.md` and `briefs/implementation_v4.md`; code `opencood/tools/idc_v3/` and `idc_v4/`; reports
+`reports/REPORT_V3_*.md` and `REPORT_V4_*.md`; findings pages
+[v3](https://claude.ai/artifact/JmfsSuvTDagjM1K59AZ7qc) and [v4](https://claude.ai/artifact/4UzAtg79uHRzQpFACvnYbS).
+
 **Naming note.** The v2 brief's research questions (RQ0 census … RQ4 fragility) belong to S2. The old visibility study
 was also called "RQ1" in the v1 brief, SETUP_NOTES and the dashboard. It is now **S0 / visrecall** everywhere except
 in the briefs, which are kept verbatim, and the git branch name.

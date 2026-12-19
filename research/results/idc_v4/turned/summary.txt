@@ -1,0 +1,36 @@
+
+== track, 47 scenes, 834 event frames
+oracle_full_trk          unsafe    0.106  minus unturned +0.000 (+0.000, +0.000)
+oracle_full_trk          af_frame  0.014  minus unturned +0.000 (+0.000, +0.000)
+oracle_full_trk          ttc_frame 0.330  minus unturned +0.000 (+0.000, +0.000)
+oracle_full_trk_rot      unsafe    0.170  minus unturned +0.064 (+0.000, +0.149)
+oracle_full_trk_rot      af_frame  0.031  minus unturned +0.017 (+0.000, +0.041)
+oracle_full_trk_rot      ttc_frame 0.388  minus unturned +0.059 (+0.011, +0.122)
+oracle_full_trk_rotfc    unsafe    0.255  minus unturned +0.149 (+0.063, +0.255)
+oracle_full_trk_rotfc    af_frame  0.040  minus unturned +0.025 (+0.007, +0.047)
+oracle_full_trk_rotfc    ttc_frame 0.398  minus unturned +0.068 (+0.024, +0.121)
+oracle_full_trk_rotv     unsafe    0.170  minus unturned +0.064 (+0.000, +0.149)
+oracle_full_trk_rotv     af_frame  0.031  minus unturned +0.017 (+0.000, +0.041)
+oracle_full_trk_rotv     ttc_frame 0.388  minus unturned +0.059 (+0.011, +0.122)
+peer angle   0- 20: n=19 trk unsafe 1 af 0.009 | trk_rot unsafe 1 af 0.009 | trk_rotfc unsafe 1 af 0.009 | trk_rotv unsafe 1 af 0.009 |
+peer angle  20- 70: n= 3 trk unsafe 0 af 0.000 | trk_rot unsafe 0 af 0.000 | trk_rotfc unsafe 0 af 0.000 | trk_rotv unsafe 0 af 0.000 |
+peer angle  70-110: n=21 trk unsafe 4 af 0.025 | trk_rot unsafe 7 af 0.064 | trk_rotfc unsafe 11 af 0.084 | trk_rotv unsafe 7 af 0.064 |
+peer angle 110-180: n= 4 trk unsafe 0 af 0.000 | trk_rot unsafe 0 af 0.000 | trk_rotfc unsafe 0 af 0.000 | trk_rotv unsafe 0 af 0.000 |
+
+== heading, 47 scenes, 834 event frames
+oracle_full_trk          unsafe    0.000  minus unturned +0.000 (+0.000, +0.000)
+oracle_full_trk          af_frame  0.000  minus unturned +0.000 (+0.000, +0.000)
+oracle_full_trk          ttc_frame 0.295  minus unturned +0.000 (+0.000, +0.000)
+oracle_full_trk_rot      unsafe    0.447  minus unturned +0.447 (+0.298, +0.596)
+oracle_full_trk_rot      af_frame  0.169  minus unturned +0.169 (+0.112, +0.224)
+oracle_full_trk_rot      ttc_frame 0.638  minus unturned +0.343 (+0.226, +0.461)
+oracle_full_trk_rotfc    unsafe    0.447  minus unturned +0.447 (+0.298, +0.596)
+oracle_full_trk_rotfc    af_frame  0.162  minus unturned +0.162 (+0.107, +0.216)
+oracle_full_trk_rotfc    ttc_frame 0.631  minus unturned +0.336 (+0.222, +0.451)
+oracle_full_trk_rotv     unsafe    0.404  minus unturned +0.404 (+0.277, +0.553)
+oracle_full_trk_rotv     af_frame  0.151  minus unturned +0.151 (+0.097, +0.208)
+oracle_full_trk_rotv     ttc_frame 0.590  minus unturned +0.295 (+0.189, +0.407)
+peer angle   0- 20: n=19 trk unsafe 0 af 0.000 | trk_rot unsafe 2 af 0.026 | trk_rotfc unsafe 2 af 0.020 | trk_rotv unsafe 2 af 0.026 |
+peer angle  20- 70: n= 3 trk unsafe 0 af 0.000 | trk_rot unsafe 2 af 0.220 | trk_rotfc unsafe 2 af 0.220 | trk_rotv unsafe 2 af 0.180 |
+peer angle  70-110: n=21 trk unsafe 0 af 0.000 | trk_rot unsafe 14 af 0.274 | trk_rotfc unsafe 14 af 0.265 | trk_rotv unsafe 13 af 0.257 |
+peer angle 110-180: n= 4 trk unsafe 0 af 0.000 | trk_rot unsafe 3 af 0.291 | trk_rotfc unsafe 3 af 0.278 | trk_rotv unsafe 2 af 0.203 |

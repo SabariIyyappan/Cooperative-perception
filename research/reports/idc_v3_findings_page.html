@@ -1,4 +1,5 @@
 <title>IDC Bench v3 Findings</title>
+<meta name="claude:search" content="A research findings page about cooperative car perception. It shows how well five models detect a hidden car that only one connected car can see, with charts, tables, scene videos and timelines, and explains why average precision misses that failure.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -478,6 +479,7 @@ dl.kv dd { margin: 0; }
   </table></div>
   <p class="prose" style="font-size:13px;color:var(--muted)">Median heading error of boxes within 2 m of a car that only one peer sees. Cars the ego sees itself get the right heading in every model (median ≤ 6°).</p>
   <p class="interp"><b>Interpretation.</b> For F-Cooper, AttFuse and DiscoNet, the heading error is about the angle between the peer and the ego. The peer's information lands at the right place on the ego's map, but the car's direction is still read in the peer's frame. A crossing car is drawn as if it drives alongside the ego, so a planner would predict the wrong path. The same happens on OPV2V test, so it is these checkpoints and not our scenes. Our pipeline's transform also matches the logged poses (S2 check), positions are correct, and CoBEVT in the same pipeline gets the heading right. OPV2V test has only 11–17 such cars among 1,000 single-peer cars, so AP never showed it. <span class="chip good">Confirmed on two datasets</span></p>
+  <p class="interp"><b>Update, 19 Dec 2026 (v4).</b> We tested whether this error alone causes crashes: perfect boxes, with only these headings turned. When the planner trusts the box's direction, scenes with an avoidable crash rise from 0 to 45 % of the 47 C1 scenes. When it tracks movement instead, they rise from 11 to 17 %, which is not proven. Details on the <a href="https://claude.ai/artifact/4UzAtg79uHRzQpFACvnYbS#driving">v4 findings page</a>.</p>
 
   <h3>F2 · Junctions are the hard case</h3>
   <div class="tablebox"><table>
@@ -553,7 +555,7 @@ dl.kv dd { margin: 0; }
   <div class="cols">
     <div><h3>Absolute AP</h3><p>CoAlign loses 13 AP points on plain v3 traffic against OPV2V, so absolute AP here is not comparable to published numbers. All conditions share this environment, so the contrasts within the suite hold.</p></div>
     <div><h3>Pilot size</h3><p>176 scenes and 52 IDC events. Per-template cells hold 3–9 C1 scenes. M1 C3, T1 C2 and T1 C4 are empty. The full splits need HPC.</p></div>
-    <div><h3>Before scaling up</h3><ul class="plain"><li>Vary C3/C4 retries (they were deterministic).</li><li>Report heading error as a metric (F1 shows IoU and 2 m both miss it).</li><li>Run impairments on HEAL models too.</li><li>Find why CoBEVT and CoAlign handle turned peers and the other three do not.</li></ul></div>
+    <div><h3>Before scaling up</h3><ul class="plain"><li>Vary C3/C4 retries (they were deterministic).</li><li>Report heading error as a metric (F1 shows IoU and 2 m both miss it).</li><li>Run impairments on HEAL models too.</li><li>Find why CoBEVT and CoAlign handle turned peers and the other three do not (v4 has a likely cause, not tested yet).</li></ul></div>
   </div>
 </section>
 

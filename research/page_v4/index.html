@@ -55,7 +55,7 @@ ol.steps{padding-left:1.2em}ol.steps li{margin:.4em 0}
 <body>
 <header><div class="wrap">
 <h1>Some fusion models point a hidden car the wrong way</h1>
-<p>When the only car that sees a hidden car is turned relative to us, F-Cooper, AttFuse and DiscoNet turn the box by the same angle. CoAlign and CoBEVT don't.</p>
+<p>When the only car that sees a hidden car is turned relative to us, F-Cooper, AttFuse and DiscoNet turn the box by the same angle. CoAlign and CoBEVT don't. In our test scenes, that error alone causes crashes when the planner trusts the box's direction.</p>
 <nav id="tabs">
 <a href="#explain">1 · The problem</a>
 <a href="#measured">2 · What we measured</a>
@@ -91,7 +91,8 @@ ol.steps{padding-left:1.2em}ol.steps li{margin:.4em 0}
 <p>Each car first turns its LiDAR into a feature map in <b>its own</b> frame (its own "forward"). The peer's map is then slid and rotated into our position, but the direction a car is facing is stored <i>inside</i> the features, and nothing rotates that. So the model reads "facing forward" in the peer's sense and draws it in ours. Move the slider to turn the peer.</p>
 <div class="ctl"><label for="phi">Peer's angle to us: <b id="phiv">90°</b></label><input id="phi" type="range" min="0" max="180" step="5" value="90"></div>
 <div class="card"><div id="mech"></div><p id="mechcap" class="note"></p></div>
-<p class="note">Simplified drawing. The real models show this pattern, measured in tab 2. The models were trained on OPV2V, where helpers are almost always at 0° or 180° to the ego, and training never rotated the peers, so they never learned to correct for it.</p>
+<p class="note">Simplified drawing. The real models show this pattern, measured in tab 2. The models were trained on OPV2V, where helpers are almost always at 0° or 180° to the ego.</p>
+<p><b>Why only three models?</b> All five let each car work in its own frame, so that can't be the whole reason. The main difference in the code is how they combine the views. F-Cooper, AttFuse and DiscoNet combine one map cell at a time and predict straight from it. CoBEVT also looks at neighbouring cells, and CoAlign combines at three scales and processes the result further, so they can correct the direction. This explanation is not tested yet.</p>
 
 <h3>Why nobody noticed</h3>
 <ol class="steps">
@@ -135,11 +136,23 @@ ol.steps{padding-left:1.2em}ol.steps li{margin:.4em 0}
 <li><b>With all helpers present, AP does as well as the hidden-car scores.</b> So the advantage is specific to losing a helper.</li>
 <li><b>"Found within 2 m" is the weakest hidden-car score.</b> Adding the heading check seems to help, but 47 scenes can't settle it.</li>
 </ul>
-<h3>Do wrong headings cause crashes?</h3>
-<p>We let the planner predict the hidden car's path along the box's heading instead of its tracked motion. This is how many more moments (video frames) had a planned crash, in percentage points:</p>
+<h3>Can a wrong heading alone cause a crash? Yes, if the planner trusts it</h3>
+<p>We gave the planner perfect boxes for every car, then turned only the boxes of hidden cars that a single helper sees. Positions, sizes and speeds stayed the same, so any extra crash comes from the heading. Share of the 47 hidden-car scenes with an avoidable crash:</p>
+<div class="grid2">
+<div class="card"><h3>Planner trusts the box's direction</h3><div class="bars" id="turnh"></div><p class="note">Main test against correct headings: +45 points (95 % range 30 to 60).</p></div>
+<div class="card"><h3>Planner tracks the car's movement</h3><div class="bars" id="turnt"></div><p class="note">Main test: +6 points (0 to 15), not proven. With F-Cooper's real errors: +15 points (6 to 26).</p></div>
+</div>
+<ul>
+<li><b>Trusting the box is the risk.</b> A crossing car drawn sideways looks like it drives alongside us, so the planner doesn't brake for it.</li>
+<li><b>Tracking movement protects a lot, but maybe not fully.</b> The new scenes have to settle this.</li>
+<li><b>45 % is close to a worst case.</b> This planner takes its direction only from the box. Real systems may combine box and tracking.</li>
+</ul>
+<p class="note">The rules were written down before the run (DECISIONS.md section 12). Planned paths on recorded scenes, not live driving. Source: research/results/idc_v4/turned/summary.txt.</p>
+<h3>Do the real models show it too?</h3>
+<p>The real models also miss cars and misplace boxes, which can hide the heading effect. We let the planner predict the hidden car's path along the box's heading instead of its tracked motion. This is how many more moments (video frames) had a planned crash, in percentage points:</p>
 <div class="card bars" id="h2"></div>
-<p>The three models with the heading failure get worse by about 6.5 points more than the two without it (95 % range 3.6 to 9.6). <b>Limits:</b> this applies only to a planner that trusts headings, it does not show up in the main "share of scenes with a crash" score, and we picked this comparison after seeing the results. The 800 new scenes have to confirm it.</p>
-<p class="note">Pilot results. Source: research/reports/REPORT_V4_CRASH.md. This replaces the earlier 5-model result, which said the strict box score predicts crashes best; that did not hold up with 30 systems.</p>
+<p>The three models with the heading failure get worse by about 6.5 points more than the two without it (95 % range 3.6 to 9.6). <b>Limits:</b> it does not show up in the main "share of scenes with a crash" score, and we picked this comparison after seeing the results. The 800 new scenes have to confirm it.</p>
+<p class="note">Pilot results. Source: research/reports/REPORT_V4_CRASH.md. The correlation result replaces the earlier 5-model result, which said the strict box score predicts crashes best; that did not hold up with 30 systems.</p>
 </section>
 
 <section id="impair">
@@ -171,7 +184,7 @@ ol.steps{padding-left:1.2em}ol.steps li{margin:.4em 0}
 <div class="bars card" id="prog"></div>
 <h3>The two questions</h3>
 <p><b>RQ1:</b> which detection metric predicts safe driving? On the pilot, AP misses the crashes caused by losing the key helper, and the hidden-car scores catch them. The 800 new scenes have to confirm it.</p>
-<p><b>RQ2:</b> why do some models get the heading wrong, and can we fix it? The likely cause is above; the training test is still to come. Next: retrain with rotated peers on the HPC (OPV2V train data is there), then check on real data (V2V4Real).</p>
+<p><b>RQ2:</b> why do some models get the heading wrong, and can we fix it? Wrong headings alone raise crashes from 0 to 45 % of scenes when the planner trusts them, so the fix is worth doing. The likely cause is in tab 1; the training test is still to come. Next: retrain with rotated peers on the HPC (OPV2V train data is there), then check on real data (V2V4Real).</p>
 <h3>Where things are written</h3>
 <ul>
 <li><b>Start here:</b> CoAlign/research/STATUS_V4.md (current status and next steps)</li>
@@ -296,11 +309,14 @@ function bars(id,rows,max,fmt){ $(id).innerHTML=rows.map(r=>`<div class="row"><s
 const neg=v=>(v>0?'+':'−')+Math.abs(v).toFixed(2);
 bars('rho',[['AP (standard)',-0.10,'r'],['Strict box 0.7',-0.76],['Found within 2 m',-0.75],['2 m + heading',-0.85,'m']],1,neg);
 bars('rho2',[['AP (standard)',-0.68],['Strict box 0.7',-0.64],['Found within 2 m',-0.30,'r'],['2 m + heading',-0.61]],1,neg);
+const pct=v=>v+' %';
+bars('turnh',[['Correct heading',0,'m'],['Turned like the helper (main test)',45,'r'],['Only the conflict car turned',40,'r'],["F-Cooper's real errors",45,'r']],60,pct);
+bars('turnt',[['Correct heading',11,'m'],['Turned like the helper (main test)',17,'r'],['Only the conflict car turned',17,'r'],["F-Cooper's real errors",26,'r']],60,pct);
 bars('h2',[['CoBEVT',1.9,'m'],['CoAlign',3.6,'m'],['DiscoNet',7.4,'r'],['AttFuse',9.5,'r'],['F-Cooper',10.9,'r']],12,v=>'+'+v.toFixed(1));
 {const C=['clean','0.1 s late','0.2 s late','pose noise','random helper dropped','key helper dropped'],
  V={CoAlign:[32,32,38,34,53,55],CoBEVT:[43,45,47,40,47,51],'F-Cooper':[40,45,45,43,55,57],AttFuse:[38,45,47,45,55,53],DiscoNet:[47,43,45,47,51,53]};
  $('crashtab').innerHTML='<table><thead><tr><th>Model</th>'+C.map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>'+Object.entries(V).map(([m,v])=>`<tr><td>${m}</td>`+v.map(x=>`<td>${x} %</td>`).join('')+'</tr>').join('')+'</tbody></table>';}
-bars('prog',[['Gate GA (RQ2 real)',1,'m'],['RQ1 pilot + gate GB',1,'m'],['HPC setup',1,'m'],['Crash test, 30 systems',1,'m'],['Full split (800 scenes)',0.1],['RQ2 cause + fix',0],['Real data',0],['Closed loop',0],['Writing',0]],1,v=>Math.round(v*100)+' %');
+bars('prog',[['Gate GA (RQ2 real)',1,'m'],['RQ1 pilot + gate GB',1,'m'],['HPC setup',1,'m'],['Crash test, 30 systems',1,'m'],['Turned-heading test',1,'m'],['Full split (800 scenes)',0.1],['RQ2 cause + fix',0],['Real data',0],['Closed loop',0],['Writing',0]],1,v=>Math.round(v*100)+' %');
 
 // ---------- impairments table
 function impair(D){
