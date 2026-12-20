@@ -187,6 +187,103 @@ has already driven too far for any plan to avoid the conflict car. So outcomes c
 - Acceptance checks are unchanged. The shifts are chosen on pilot sets in Town03/04/05 only; the retest leaves out
   Town10HD sets. (The pilot suite itself contains Town10HD scenes; the held-out claim covers full-split scenes.)
 
+### 10c. Retest result (2026-12-19, HPC job 195775, before any full-split scene)
+
+26 rejected pilot cells in Town03/04/05 were retried with the 10b shifts; 15 were rescued.
+
+| Cells | Rescued | What happens in the others |
+|---|---|---|
+| X1 C3 / C4 | 2 of 3 / 5 of 5 | C3: V is hidden for 6-16 frames even without the occluder |
+| X3 C3 / C4 | 2 of 2 / 2 of 2 | |
+| X2 C4, P1 C4 | 2 of 2, 2 of 2 | |
+| M1 C3 | 0 of 2 | V is hidden for 6-16 frames even without the occluder (limit: 4) |
+| L2 C3 | 0 of 2 | Set 5 as M1; in set 1 no peer sees V, or V does not interact |
+| T2 C4 | 0 of 4 | With an even try V arrives first and is seen by the ego; with an odd try it still interacts or is never hidden |
+| T1 C4 | 0 of 1 | As T2; the best try held C4 for 13 frames (15 needed) |
+| L1 C4 | 0 of 2 | V is almost never in the hidden, peer-seen state near the ego |
+
+**Decision:** keep the 10b shifts and the acceptance checks, and tune no further. M1 C3, L2 C3, T2 C4, T1 C4 and L1 C4
+stay small cells. Their counts are reported, and C3/C4 results are given pooled over templates, not per template, where
+a cell has fewer than 5 scenes.
+
+## 11. Full-split rules (agreed with the user 2026-12-19, before any full-split scene)
+
+### What the pilot log says
+- A matched set gives at most 5 scenes, and the pilot averaged 3.7 scenes per accepted C1 (176 / 47). So "about 800
+  scenes" and "about 400 C1" (PLAN_V4) cannot both hold with matched sets only: 800 scenes would give about 215 C1.
+- `build.py` draws the town at random from the layout seed, so a seed range alone does not separate the towns.
+- Town10HD has no 2- or 3-lane straight site, so **L1, L2, R1 and P1 cannot be built there**. In the pilot it gave C1
+  scenes for X1 (2 of 8 layouts) and T1 (2 of 6) only. X3 gave 0 of 5 checked layouts (1 more failed on a time-out),
+  M1 failed its 1 layout, and X2 and T2 were never tried there.
+- Cost: 0.08 GPU-hours (rejected tries included) and 0.25 GB per accepted scene.
+
+### Scenes
+| Part | Towns | Templates | Set numbers | Conditions |
+|---|---|---|---|---|
+| Main, matched | Town03/04/05 | all 10 | 11-26 | C1-C5 |
+| Main, C1 only | Town03/04/05 | all 10 | 27-44 | C1 |
+| Held out | Town10HD | X1, X2, X3, T1, T2, M1 | 61-70 | C1-C5 |
+
+- Expected from pilot yields: about 800 scenes and 320 C1. The held-out yield is a guess (50 %).
+- The held-out part covers junction and merge templates only. The paper states this.
+- Seeds: `TEMPLATE_BASE + 100 x set + k`, k = 0-5. The pilot used sets 1-10, so no seed is reused. Set numbers stay
+  below 100, because set 101 would run into the next template's seeds.
+- The town is passed to `build.py` explicitly: main = a draw from Town03/04/05 seeded by the
+  layout seed, held out = Town10HD (`accept.py --towns`). All conditions of a set share the town.
+- `IDC_VARY_RETRIES=1`, `--layout_tries 6`, `--variant_tries 5`. Acceptance checks as in the pilot.
+- The set list is fixed. No sets are added or removed after looking at detections or outcomes. Yields and the share of
+  scenes accepted with a shift are reported per template and condition.
+
+### Use of the held-out part
+- No threshold, metric, tracker or planner choice may use it. It is scored once, after the main results are frozen, and
+  reported separately from the main part.
+
+### Before generation: the AP-gap test (A3)
+- 20 plain scenes in Town03/04/05 (seeds 101-120, towns in turn), the same seeds in each arm (`plain_ab.py`):
+  `base` = current background, 30-60 cars; `dense` = 45-90 cars (1.5 x); `close` = 30-60 cars, 15 of them placed within 40 m of the ego. The arms are not tuned further.
+  CoAlign AP@0.7 against 0.915 on OPV2V test.
+- Adopt an arm only if its gap is 5 points or less. If both qualify, take the smaller gap. Otherwise keep the current
+  background and state the gap as a limitation.
+- *Correction, 2026-12-19, after the scenes were submitted and before any was scored:* `dense` was first justified by "9
+  objects per frame against OPV2V's 14". The 9 is the pilot suite's median. The v3 plain scenes already have 20, but
+  farther away (median 62 m against 37 m, G1 `env_stats.csv`). So `close` tests the likelier cause, and `dense` only
+  tests whether AP changes with density. Settings and adoption rule are unchanged. Objects per frame and distances are
+  reported per arm.
+
+### Analysis
+- The primary outcome, thresholds and H1 test stay as in sections 1, 5 and 7.
+- Metric-outcome correlations are always shown for all systems **and** without the dropped-peer conditions. The bootstrap
+  resamples scenes for the metric and the outcome together (the pilot resampled the outcome only).
+- **H2, confirmatory test.** Effect per model = share of avoidable event-window frames at fault with the conflict car,
+  `heading` variant minus `track` variant. Statistic = mean of F-Cooper, AttFuse and DiscoNet minus mean of CoAlign and
+  CoBEVT. Clean condition, PDM planner, main-part C1 scenes, paired scene bootstrap (5,000 resamples, seed 303).
+  Supported if the 95 % CI is above 0. Latency and pose noise are secondary. The unsafe-scene version is reported too.
+- The main RQ1 tables are repeated without scenes accepted with a shift.
+
+### 11a. AP-gap test result and decision (A3, 2026-12-19)
+
+CoAlign w/o BA, 20 plain scenes per background, same seeds. Reference: OPV2V test 0.915. 95 % CI from a scene bootstrap.
+
+| Background | AP@0.7 | CI | Gap (points) | Change from `base` (paired CI) |
+|---|---|---|---|---|
+| `base` (current) | 0.879 | 0.845, 0.908 | 3.6 | |
+| `close` | 0.905 | 0.883, 0.926 | 1.0 | +0.026 (0.012, 0.044) |
+| `dense` | 0.865 | 0.835, 0.894 | 5.03, fails | -0.014 (-0.032, +0.004) |
+
+- **The current background already meets the 5-point limit.** The rule did not foresee that. Read literally, it adopts
+  `close`, the only other setting that qualifies.
+- The old 0.786 came from 8 scenes. Two were in Town10HD (0.74), which this test leaves out, but the old scenes also
+  score lower in the other three towns. That part is unexplained, beyond the small sample.
+- Near cars are the likelier cause: adding them helps, adding cars at all distances does not.
+- `close` placed 5-15 near cars per scene (median 9), not always the 15 planned.
+- `build.py` keeps background cars 40 m from the conflict point and 8 m from scripted paths, so `close` cannot be copied
+  unchanged into the conflict scenes. It would need new code, and it could change who sees V, and so the C1-C5 yields.
+
+**User decision (2026-12-19, after seeing this result, before any full-split scene): keep the current background.** This
+departs from the literal rule, which would adopt `close`. Reasons: the current background already meets the 5-point
+limit, `close` does not transfer to the conflict scenes, and the pilot and the retry shifts were made with the current
+background. The paper states the 3.6-point gap, its CI and this departure.
+
 ## 12. Turned-heading oracle (written 2026-12-19, before its first result)
 
 - **Question:** does a wrong heading alone cause crashes? This is the "oracle-full with rotated headings" reference of

@@ -33,31 +33,34 @@ Target: ICCV 2027, paper due about 2027-03-08, experiment freeze 2027-02-14.
 ## The user's agreed order
 
 1. Crash test on the weakened systems: **done** (HPC job 194553).
-2. C3/C4 retry fix: **written, retest running** (job 195775, 8 tasks). Rule: DECISIONS 10 and 10b.
-3. Write the full-split rules in DECISIONS.md before any full-split scene: **not started**.
-4. Build about 800 scenes on the HPC: **not started**.
+2. C3/C4 retry fix: **done**, 15 of 26 cells rescued (job 195775). DECISIONS 10, 10b, 10c.
+3. Write the full-split rules in DECISIONS.md before any full-split scene: **done**, agreed 2026-12-19
+   (DECISIONS 11).
+4. Build about 800 scenes on the HPC: **running**, HPC job 196313, submitted 2026-12-19 21:48.
 5. RQ2 fix: retrain F-Cooper, AttFuse, DiscoNet with turned peers on the HPC: **not started**.
 
-## Next action: read the retest
+## Retest result (done, DECISIONS 10c)
 
-Needs the VPN. `ssh sjsu-hpc3 'squeue -u $USER; grep -hE " seed |FINISHED" ~/jobs/gen_retry2_195775_*.out'`
+15 of 26 failed cells rescued. X1, X2, X3 and P1 work. M1 C3, L2 C3, T2 C4, T1 C4 and L1 C4 were not rescued at all:
+the road layout prevents them. Accepted as small cells; no more tuning.
 
-- It retries only the pilot's failed C3/C4 cells in Town03/04/05. Logs: `~/cav_research/results/idc_v4/gen_retry2/job*/attempts.csv`
-  (each log is preloaded with 96 pilot try-0 rows; new rows have `variant_try` >= 1).
-- At 10:34 on 2026-12-19: X1 set 1 C3 and X1 set 3 C4 rescued on try 1; X1 set 4 C3 try 1 rejected; the rest pending.
-- First version (job 194580): C3 rescued 2 of 3 cells, C4 0 of 2.
-- Most cells rescued: go to step 3. A template still failing: adjust its shifts, or accept a smaller cell and report it.
+## AP-gap test (A3): done
 
-## What the full-split rules must settle
+AP@0.7: current background 0.879 (gap 3.6 points), `close` 0.905, `dense` 0.865, OPV2V 0.915. The user kept the current
+background (DECISIONS 11a, which also says how this departs from the literal rule). Scores in `R/plain_ab/`.
 
-- Number of sets per template (about 800 scenes, about 400 C1) and the seeds. They must differ from the pilot's.
-- **Town10HD is held out** (the user's decision, DECISIONS 9). Check how `build.py` picks the town, so tuning and
-  held-out scenes stay separate. The pilot already contains some Town10HD scenes.
-- `IDC_VARY_RETRIES=1` and `--variant_tries 5`. Report the share of scenes accepted with a shift.
-- Metric-outcome correlations reported both with and without dropped peers.
-- The H2 group comparison on at-fault event frames, registered as a confirmatory test.
-- The A3 AP-gap test on 20 plain scenes comes before full generation (PLAN_V4).
-- Estimate: about 70 GPU-hours and 200 GB. QOS allows at most 2 nodes per user, and A100 waits can be long.
+## Next action: follow the full build (job 196313)
+
+- Check: `ssh sjsu-hpc3 'squeue -u $USER; grep -hE "FINISHED" ~/jobs/gen_full_196313_*.out; ls ~/cav_research/data/idc_v4/full/*_suite | wc -l'`
+- 26 tasks: 0-9 main matched, 10-19 main C1 only, 20-25 held out (Town10HD). About 65 GPU-hours and 200 GB, 2 nodes at a
+  time, so about 1.5-2 days. Scenes: `~/cav_research/data/idc_v4/full/{full_suite,heldout_suite}`. Logs:
+  `~/cav_research/results/idc_v4/full/<part>_<template>/attempts.csv`.
+- A task that stopped early resumes: `sbatch --array=<task> gen_full.sbatch` (finished scenes and rejected tries are skipped).
+- **Do not change the HPC copy of the generator code, and do not add or drop sets, while it runs.**
+- When finished: report yields per template, condition and town, and the share accepted with a shift (`variant_try` >= 1
+  in C3/C4). Then label and run the detectors on the **main** part only; the held-out part is scored once, at the end.
+
+Town10HD has no straight sites, so L1, L2, R1 and P1 cannot be built there; the held-out part covers the other six.
 
 ## Still open
 

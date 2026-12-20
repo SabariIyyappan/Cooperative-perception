@@ -83,6 +83,9 @@ def run_plain(args):
     cfg = v3_config()['background']
     rng = random.Random(args.seed)
     client, world = generate.connect(args.host, args.port, args.town)
+    if args.port != 2000:                                   # own traffic-manager port, as in build.py
+        _tm = client.get_trafficmanager
+        client.get_trafficmanager = lambda port=None, _tm=_tm: _tm(port or args.port + 6000)
     name = 'plain_%s_seed%04d' % (args.town, args.seed)
     out = os.path.join(args.out_root, name)
     if os.path.isfile(os.path.join(out, 'scenario_meta.yaml')):
@@ -96,10 +99,17 @@ def run_plain(args):
         cavs = generate.spawn_cavs(world, rng, n_cav)
         actors += cavs
         world.tick()            # actor locations read as (0, 0, 0) until the first tick after spawning
-        n_bg = rng.randint(*cfg['n'])
-        bg = spawn_background_near(world, rng, n_bg, cavs[0].get_location(), cfg['near_r_m'][0], cfg['near_r_m'][1],
-                                   cavs)
+        n_bg = rng.randint(*(args.bg_n or cfg['n']))
+        near = []
+        if args.bg_close:                                   # A3 test: this many of them within 40 m of the ego
+            near = spawn_background_near(world, rng, min(args.bg_close, n_bg), cavs[0].get_location(),
+                                         cfg['near_r_m'][0], 40.0, cavs)
+            actors += near
+            world.tick()
+        bg = spawn_background_near(world, rng, n_bg - len(near), cavs[0].get_location(), cfg['near_r_m'][0],
+                                   cfg['near_r_m'][1], cavs + near)
         actors += bg
+        bg = near + bg
         generate.configure_tm(rec.tm, cavs + bg)
         for c in cavs:
             rec.add_vehicle_agent(c)
@@ -107,7 +117,7 @@ def run_plain(args):
         for _ in range(60 + int(args.seconds / 0.05)):
             rec.tick()
         meta = {'type': 'plain', 'generator': 'idc_v3', 'town': args.town, 'seed': args.seed, 'n_cav': n_cav,
-                'cav_ids': [c.id for c in cavs], 'n_background': len(bg), 'n_background_target': n_bg,
+                'cav_ids': [c.id for c in cavs], 'n_background': len(bg), 'n_background_target': n_bg, 'n_background_close': len(near),
                 'lidar': dict(recorder.LIDAR_ATTRS),
                 'carla_server': client.get_server_version(), 'carla_client': client.get_client_version(),
                 'saved_frames': len(rec.saved), 'wall_s': round(time.time() - t0, 1)}
@@ -129,6 +139,8 @@ def main():
     p.add_argument('--host', default='localhost')
     p.add_argument('--port', type=int, default=2000)
     p.add_argument('--lidar', nargs='*', default=[], help='key=value LiDAR attribute overrides (calibration)')
+    p.add_argument('--bg_n', type=int, nargs=2, default=None, help='background count range (default: v3_config)')
+    p.add_argument('--bg_close', type=int, default=0, help='spawn this many of the background cars within 40 m')
     args = ap.parse_args()
     ov = {k: yaml.safe_load(v) for k, v in (kv.split('=', 1) for kv in args.lidar)}
     recorder, generate, _ = setup(ov)

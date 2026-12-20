@@ -26,6 +26,7 @@ import argparse
 import csv
 import os
 import pickle
+import random
 import shutil
 import subprocess
 import sys
@@ -197,10 +198,20 @@ def background_collision(scene_dir, meta, cfg):
 
 
 # ---------------------------------------------------------------------------------------------- loop
+TOWNS = []                                                  # --towns; empty: build.py draws the town (v3 pilot)
+
+
+def pick_town(seed):
+    """Town of a layout seed, so every condition of a matched set gets the same one."""
+    return random.Random(seed * 17 + 5).choice(TOWNS)
+
+
 def build(template, seed, cond, mset, vtry, staging, timeout=1200):
     cmd = [OPENCDA_PY, os.path.join(HERE, 'build.py'), '--template', template, '--layout_seed', str(seed),
            '--condition', cond, '--matched_set', str(mset), '--variant_try', str(vtry), '--out_root', staging,
            '--port', str(CARLA['port'])]
+    if TOWNS:
+        cmd += ['--town', pick_town(seed)]
     t = time.time()
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
@@ -305,7 +316,9 @@ def main():
     ap.add_argument('--keep_rejected', action='store_true', help='keep rejected scenes in <staging>/rejected (debug)')
     ap.add_argument('--port', type=int, default=2000)
     ap.add_argument('--carla_name', default='carla912')
+    ap.add_argument('--towns', nargs='+', default=[], help='draw the town from these (default: build.py draws it)')
     args = ap.parse_args()
+    TOWNS[:] = args.towns
     CARLA.update(name=args.carla_name, port=args.port)
     cfg = load_cfg()
     for d in (args.suite, args.staging, args.log_dir):
