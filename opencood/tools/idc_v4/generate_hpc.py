@@ -6,7 +6,7 @@ replaced, without editing accept.py:
   carla_up    the CARLA server is a child process (Apptainer image) of this job, on this job's port
   cool_wait   no-op (laptop cooling)
   build       build.py runs in the Python 3.7 container. A crash (any exit code build.py does not define) restarts
-              CARLA and repeats the same attempt once, so that a server crash does not change which seed is used
+              CARLA, clears the crashed scene's staging folder and repeats the same attempt once, so that a server crash does not change which seed is used
 
 Run one process per GPU, each with its own --port (at least 10 apart), --staging and --log_dir; --suite is shared, and
 two processes must not be given the same (template, set). Arguments are those of accept.py, plus:
@@ -48,6 +48,12 @@ def carla_down():
             os.killpg(p.pid, signal.SIGKILL)
             p.wait()
     SERVER['proc'] = None
+    port = accept.CARLA['port']
+    subprocess.call(['pkill', '-KILL', '-u', str(os.getuid()), '-f', 'carla-rpc-port=%d' % port])  # strays of this port
+    for _ in range(30):                                     # the old server can hold the port for a while
+        if not listening(port):
+            break
+        time.sleep(2)
 
 
 def carla_up(restart=False):
@@ -59,7 +65,7 @@ def carla_up(restart=False):
     for attempt in range(3):
         saved = os.path.join(HOME, 'carla_saved', str(port))
         os.makedirs(saved, exist_ok=True)
-        if listening(port):
+        if listening(port):                                 # carla_down waited 60 s already
             raise SystemExit('port %d is already in use on this node' % port)
         log = open(os.path.join(saved, 'server.log'), 'a')
         SERVER['proc'] = subprocess.Popen(
@@ -88,6 +94,8 @@ def build(*a, **k):
         print('build %s failed with code %s: restarting CARLA, same attempt once more\n%s' %
               (a[:5], res[0], res[1][-1500:]), flush=True)
         carla_up(restart=True)
+        template, _, cond, mset, _, staging = a[:6]         # the crashed run's files must not mix with the rerun
+        shutil.rmtree(os.path.join(staging, '%s_m%03d_%s' % (template, mset, cond)), ignore_errors=True)
         res = _build(*a, **k)
     return res
 

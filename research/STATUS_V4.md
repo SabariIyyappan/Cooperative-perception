@@ -1,7 +1,14 @@
 # v4 status and handoff
 
-Updated 2026-12-19. **Start here in a new session.** Paths are relative to `CoAlign/`; `R` = `../results/idc_v4/`.
+Updated 2026-12-23. **Start here in a new session.** Paths are relative to `CoAlign/`; `R` = `../results/idc_v4/`.
 Target: ICCV 2027, paper due about 2027-03-08, experiment freeze 2027-02-14.
+
+## Next session (2026-12-23): refine the plan from the literature
+
+- The user found literature that bears on the plan and will give it in the new session. Refine the plan with them
+  before more implementation.
+- Meanwhile on the HPC: rerun job 202477 finishes the full build (see "Next action" below). Check it first.
+- Do not start labelling or detector runs on the full split until the refined plan is agreed.
 
 ## Where things are
 
@@ -36,7 +43,8 @@ Target: ICCV 2027, paper due about 2027-03-08, experiment freeze 2027-02-14.
 2. C3/C4 retry fix: **done**, 15 of 26 cells rescued (job 195775). DECISIONS 10, 10b, 10c.
 3. Write the full-split rules in DECISIONS.md before any full-split scene: **done**, agreed 2026-12-19
    (DECISIONS 11).
-4. Build about 800 scenes on the HPC: **running**, HPC job 196313, submitted 2026-12-19 21:48.
+4. Build about 800 scenes on the HPC: **first pass done** (846 scenes, DECISIONS 11b). A wrapper bug stopped 3 tasks;
+   fixed and rerunning as job 202477 (started 2026-12-23 02:20).
 5. RQ2 fix: retrain F-Cooper, AttFuse, DiscoNet with turned peers on the HPC: **not started**.
 
 ## Retest result (done, DECISIONS 10c)
@@ -49,16 +57,16 @@ the road layout prevents them. Accepted as small cells; no more tuning.
 AP@0.7: current background 0.879 (gap 3.6 points), `close` 0.905, `dense` 0.865, OPV2V 0.915. The user kept the current
 background (DECISIONS 11a, which also says how this departs from the literal rule). Scores in `R/plain_ab/`.
 
-## Next action: follow the full build (job 196313)
+## Next action: finish the full build (rerun job 202477), then score the main part
 
-- Check: `ssh sjsu-hpc3 'squeue -u $USER; grep -hE "FINISHED" ~/jobs/gen_full_196313_*.out; ls ~/cav_research/data/idc_v4/full/*_suite | wc -l'`
-- 26 tasks: 0-9 main matched, 10-19 main C1 only, 20-25 held out (Town10HD). About 65 GPU-hours and 200 GB, 2 nodes at a
-  time, so about 1.5-2 days. Scenes: `~/cav_research/data/idc_v4/full/{full_suite,heldout_suite}`. Logs:
-  `~/cav_research/results/idc_v4/full/<part>_<template>/attempts.csv`.
-- A task that stopped early resumes: `sbatch --array=<task> gen_full.sbatch` (finished scenes and rejected tries are skipped).
-- **Do not change the HPC copy of the generator code, and do not add or drop sets, while it runs.**
-- When finished: report yields per template, condition and town, and the share accepted with a shift (`variant_try` >= 1
-  in C3/C4). Then label and run the detectors on the **main** part only; the held-out part is scored once, at the end.
+- Rerun: tasks 3 (main T1, sets 24-26), 7 (main L2, set 26), 15 (main C1-only M1, all 18 sets). Check:
+  `ssh sjsu-hpc3 'squeue -u $USER; grep -h FINISHED ~/jobs/gen_full_202477_*.out'`
+- First pass: main matched 561 scenes (C1 140, C2 105, C3 97, C4 81, C5 138); main C1-only 138; held out 148 (C1 37,
+  M1 none). X3 is thin (C1 7 of 16 and 9 of 18). Expected after the rerun: about 875 scenes, about 335 C1.
+- Scenes: `~/cav_research/data/idc_v4/full/{full_suite,heldout_suite}`. Logs: `~/cav_research/results/idc_v4/full/`.
+- Then: write the yield table into a report, label the main part, and run the detectors on it (HPC: HEAL models;
+  CoAlign still laptop-only, so either set it up on the HPC or copy the 700 main scenes, about 170 GB, to the laptop).
+  The held-out part is scored once, at the end.
 
 Town10HD has no straight sites, so L1, L2, R1 and P1 cannot be built there; the held-out part covers the other six.
 

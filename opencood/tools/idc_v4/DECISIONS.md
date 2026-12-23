@@ -284,6 +284,24 @@ departs from the literal rule, which would adopt `close`. Reasons: the current b
 limit, `close` does not transfer to the conflict scenes, and the pilot and the retry shifts were made with the current
 background. The paper states the 3.6-point gap, its CI and this departure.
 
+### 11b. Full build, first pass (HPC job 196313, 2026-12-19 to 12-20)
+
+- 846 scenes: main 561 matched (140 C1) and 138 C1-only, held out 148 (37 C1). Towns as planned: main Town03/04/05,
+  held out Town10HD only. 60 of 231 C3/C4 scenes were accepted on a retry with a shift.
+- **Bug in the HPC wrapper (`generate_hpc.py`), found 2026-12-23:** after a CARLA crash, the same attempt was rerun
+  without clearing the crashed run's files.
+  - In 2 tasks (main T1 stopped at set 24 C4, main L2 at set 26 C3) the mixed folder stopped the task.
+  - In 3 cases the validator rejected the mixed scene. Each set then went on with its next try or layout as usual.
+  - No accepted scene is mixed: every scene accepted after a crash came from a later try or layout, built in a clean
+    folder. The held-out T1 set 62 C2 (accepted on a rerun) has one run's files only and passed validation.
+  - A third task (main C1-only M1) stopped because the crashed server still held its port.
+  - **Fix:** the rerun now clears the scene's staging folder, and a restart first kills leftover servers on its port and
+    waits for the port (`tests/test_generate_hpc.py`). The 3 tasks were resubmitted (job 202477). They resume, so all
+    earlier decisions stand.
+  - Up to 6 layouts or tries may have been rejected because of mixed files. They are logged as rejects and not
+    retried, and this is reported.
+- M1 has no held-out scene: no C1 in Town10HD in any held-out set. So the held-out part covers X1, X2, X3, T1 and T2.
+
 ## 12. Turned-heading oracle (written 2026-12-19, before its first result)
 
 - **Question:** does a wrong heading alone cause crashes? This is the "oracle-full with rotated headings" reference of
